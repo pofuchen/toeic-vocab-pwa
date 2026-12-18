@@ -1702,6 +1702,7 @@ function renderCurrentCard() {
   el.backNote.textContent = card.note || "";
 
   el.flashcard.classList.toggle("is-flipped", state.isFlipped);
+  el.btnMarkStar.textContent = card.starred ? "☆ 取消星號" : "★ 不熟／加星號";
 
   // 記錄上次進度（僅針對 Day 模式）
   if (state.studyMode === "day") {
@@ -1792,6 +1793,28 @@ async function markCurrentCard(action) {
       showToast(`已復原「${card.word}」`);
     });
   } else if (action === "star") {
+    if (card.starred) {
+      // 單純取消星號（不改為已熟記）
+      await updateCardState(card, { starred: false });
+      state.deck[cardIdxBefore] = { ...card, starred: false };
+
+      const removedFromStarDeck =
+        state.studyMode === "starred" ||
+        (state.studyMode === "day" && state.filterMode === "starred");
+
+      if (removedFromStarDeck) {
+        state.deck.splice(cardIdxBefore, 1);
+        if (state.currentIndex >= state.deck.length) {
+          state.currentIndex = Math.max(0, state.deck.length - 1);
+        }
+        state.isFlipped = false;
+      }
+
+      renderCurrentCard();
+      showToast(`☆ 已取消「${card.word}」的星號`);
+      return;
+    }
+
     const nextProf = Math.min(2, card.proficiency ?? 0);
     await updateCardState(card, { starred: true, mastered: false, proficiency: nextProf });
     state.deck[cardIdxBefore] = { ...card, starred: true, mastered: false, proficiency: nextProf };
