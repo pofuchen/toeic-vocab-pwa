@@ -988,6 +988,7 @@ html[data-theme="dark"] .pill-starred {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
   padding-bottom: 10px;
   border-bottom: 1px solid var(--border);
@@ -996,12 +997,14 @@ html[data-theme="dark"] .pill-starred {
 .back-word {
   font-size: 1.35rem;
   font-weight: 900;
+  word-break: break-word;
 }
 
 .back-speak-group {
   display: flex;
   gap: 6px;
   flex-shrink: 0;
+  margin-left: auto;
 }
 
 .back-scroll {
@@ -1355,38 +1358,44 @@ body.hand-left .nav-btn {
   background: linear-gradient(135deg, #000000 50%, #ff5a1f 50%);
 }
 
-/* ========== 版面格式：課程單元清單「精簡緊湊式」 ========== */
+/* ========== 版面格式：課程單元清單「精簡緊湊式」（2 欄網格磚塊，與詳細單欄卡片明顯區隔） ========== */
 body.list-compact .day-list {
-  gap: 6px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
 
 body.list-compact .day-card {
-  padding: 9px 12px;
-  border-radius: 12px;
-  gap: 5px;
-}
-
-body.list-compact .day-card-top {
-  align-items: center;
-}
-
-body.list-compact .day-card-heading {
-  flex-direction: row;
-  align-items: baseline;
-  flex-wrap: wrap;
+  padding: 10px 11px;
+  border-radius: 13px;
   gap: 6px;
 }
 
+body.list-compact .day-card-top {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+body.list-compact .day-card-heading {
+  width: 100%;
+  gap: 1px;
+}
+
 body.list-compact .day-card-title {
-  font-size: 0.96rem;
+  font-size: 0.92rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 body.list-compact .day-card-subtitle {
-  font-size: 0.78rem;
+  display: none;
 }
 
 body.list-compact .day-card-stats {
-  font-size: 0.78rem;
+  font-size: 0.74rem;
 }
 
 body.list-compact .day-progress-track {
@@ -1431,9 +1440,16 @@ body.density-commute .nav-btn {
   font-size: 1.02rem;
 }
 
-body.density-commute .speak-btn {
+/* 僅放大正面大發音鈕；背面小發音鈕保持精簡，避免通勤大字模式切到卡片邊緣 */
+body.density-commute .speak-btn:not(.small) {
   font-size: 1.08rem;
   padding: 12px 22px;
+}
+
+body.density-commute .speak-btn.small {
+  font-size: 0.86rem;
+  padding: 6px 10px;
+  white-space: nowrap;
 }
 
 body.density-commute .day-card-title {
@@ -2064,4 +2080,93 @@ html[data-theme="dark"] .dict-hint-text {
   font-size: 0.75rem;
   color: var(--text-muted);
   opacity: 0.85;
+}
+
+/* ========== 首頁「選擇單元」入口卡 & 底部雙分頁導覽列 ========== */
+.units-entry-btn {
+  width: 100%;
+  border: 1.5px solid var(--accent);
+  background: var(--surface);
+  border-radius: 16px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.1s ease;
+}
+
+.units-entry-btn:active {
+  transform: scale(0.985);
+}
+
+.units-entry-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.units-entry-left strong {
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.units-entry-arrow {
+  font-size: 1.5rem;
+  font-weight: 900;
+  color: var(--accent-strong);
+}
+
+html[data-theme="dark"] .units-entry-arrow {
+  color: var(--accent);
+}
+
+body.has-bottom-tabs .app-shell {
+  padding-bottom: calc(68px + env(safe-area-inset-bottom));
+}
+
+.bottom-tab-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 680px;
+  z-index: 40;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding: 6px 12px calc(6px + env(safe-area-inset-bottom));
+  gap: 8px;
+}
+
+.bottom-tab {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  border-radius: 12px;
+  padding: 7px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.bottom-tab .tab-icon {
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+.bottom-tab.active {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+html[data-theme="dark"] .bottom-tab.active {
+  color: var(--accent);
 }

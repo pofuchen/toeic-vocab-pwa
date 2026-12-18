@@ -123,10 +123,23 @@
         <input id="importCsvInput" type="file" accept=".csv,text/csv" class="hidden" />
       </section>
 
-      <!-- 5. 下方各 Day 清單含完成度進度條 -->
+      <!-- 5. 快速前往獨立單元清單頁 -->
+      <section class="units-entry-section">
+        <button id="btnGoUnits" class="units-entry-btn" type="button">
+          <div class="units-entry-left">
+            <strong>📚 選擇課程單元</strong>
+            <span id="homeUnitsSummary" class="muted-text">共 40 個單元・5,861 字</span>
+          </div>
+          <span class="units-entry-arrow" aria-hidden="true">›</span>
+        </button>
+      </section>
+    </main>
+
+    <!-- ========== 獨立課程單元清單視圖 ========== -->
+    <main id="viewUnits" class="view hidden">
       <section class="day-list-section">
         <div class="section-header">
-          <h2>課程單元清單</h2>
+          <h2>📚 課程單元清單</h2>
           <span id="totalWordsBadge" class="muted-text">載入中…</span>
         </div>
         <div id="dayFilterBar" class="day-filter-bar" role="group" aria-label="單元篩選"></div>
@@ -675,8 +688,19 @@
             <button id="btnShareBackup" type="button" class="util-btn">📤 分享備份</button>
           </div>
 
+          <div class="setting-item">
+            <div>
+              <strong>本機自動保護快照</strong>
+              <p class="setting-desc">系統定期自動寫入本機緊急快照，防止資料異常</p>
+            </div>
+            <button id="btnRestoreSnapshot" type="button" class="util-btn">♻️ 還原快照</button>
+          </div>
+
           <div class="setting-note">
-            上次備份：<span id="lastBackupText">從未備份</span>
+            上次手動備份：<span id="lastBackupText">從未備份</span>
+          </div>
+          <div class="setting-note">
+            本機持久儲存保護：<span id="persistStatusText">檢查中…</span>
           </div>
           <div class="setting-note">
             離線快取狀態：<span id="swStatusText">檢查中…</span>
@@ -684,6 +708,18 @@
         </div>
       </div>
     </div>
+
+    <!-- 底部雙分頁導覽列（僅於總覽／單元頁顯示，不干擾閃卡操作） -->
+    <nav id="bottomTabBar" class="bottom-tab-bar" aria-label="主導覽">
+      <button id="tabHome" class="bottom-tab active" type="button" data-tab="home">
+        <span class="tab-icon" aria-hidden="true">🏠</span>
+        <span>總覽</span>
+      </button>
+      <button id="tabUnits" class="bottom-tab" type="button" data-tab="units">
+        <span class="tab-icon" aria-hidden="true">📚</span>
+        <span>課程單元</span>
+      </button>
+    </nav>
 
     <!-- Undo / 提示 Toast -->
     <div id="toast" class="toast hidden" role="status" aria-live="polite">

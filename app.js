@@ -43,6 +43,7 @@ const DAY_PAGE_KEY = "toeic_pref_day_page";
 const LAST_BACKUP_KEY = "toeic_last_backup_at";
 const BACKUP_SNOOZE_KEY = "toeic_backup_snooze_date";
 const ONBOARDING_KEY = "toeic_onboarding_done";
+const AUTO_SNAPSHOT_KEY = "toeic_auto_snapshot_v1";
 const BACKUP_REMIND_DAYS = 7;
 
 /** Day 顯示名稱與副標題對照表（僅用於介面顯示，不影響底層 day::word ID 與 JSON 檔名） */
@@ -212,10 +213,16 @@ const el = {
   btnSettings: document.getElementById("btnSettings"),
 
   viewHome: document.getElementById("viewHome"),
+  viewUnits: document.getElementById("viewUnits"),
   viewStudy: document.getElementById("viewStudy"),
   viewAnki: document.getElementById("viewAnki"),
   viewQuiz: document.getElementById("viewQuiz"),
   viewFixQueue: document.getElementById("viewFixQueue"),
+  bottomTabBar: document.getElementById("bottomTabBar"),
+  tabHome: document.getElementById("tabHome"),
+  tabUnits: document.getElementById("tabUnits"),
+  btnGoUnits: document.getElementById("btnGoUnits"),
+  homeUnitsSummary: document.getElementById("homeUnitsSummary"),
 
   // 首頁
   globalSearchInput: document.getElementById("globalSearchInput"),
@@ -396,6 +403,8 @@ const el = {
   autoPlayModeGroup: document.getElementById("autoPlayModeGroup"),
   unitFilterPrefGroup: document.getElementById("unitFilterPrefGroup"),
   btnShareBackup: document.getElementById("btnShareBackup"),
+  btnRestoreSnapshot: document.getElementById("btnRestoreSnapshot"),
+  persistStatusText: document.getElementById("persistStatusText"),
   swStatusText: document.getElementById("swStatusText"),
 
   // Toast
@@ -674,6 +683,7 @@ async function updateCardState(card, patch) {
 
   const saved = await putCardState(next);
   state.cardStates.set(card.id, saved);
+  scheduleAutoSnapshot();
   return { prev, saved };
 }
 
@@ -959,32 +969,91 @@ function hideToast() {
 }
 
 /* =========================================================
-   視圖切換
+   視圖切換（整合 History API，支援 Android／三星側邊返回手勢不跳出 APP）
    ========================================================= */
-function showView(viewName) {
+function showView(viewName, { fromPopState = false } = {}) {
   if (viewName !== "study" && state.autoPlayActive) {
     stopAutoPlay();
   }
+  const prevView = state.view;
   state.view = viewName;
+
   el.viewHome.classList.toggle("hidden", viewName !== "home");
+  el.viewUnits.classList.toggle("hidden", viewName !== "units");
   el.viewStudy.classList.toggle("hidden", viewName !== "study");
   el.viewAnki.classList.toggle("hidden", viewName !== "anki");
   el.viewQuiz.classList.toggle("hidden", viewName !== "quiz");
   el.viewFixQueue.classList.toggle("hidden", viewName !== "fix");
+
+  // 底部導覽列僅於「總覽」與「課程單元」兩頁顯示，不干擾閃卡／測驗操作
+  const showTabs = viewName === "home" || viewName === "units";
+  el.bottomTabBar.classList.toggle("hidden", !showTabs);
+  document.body.classList.toggle("has-bottom-tabs", showTabs);
+  el.tabHome.classList.toggle("active", viewName === "home");
+  el.tabUnits.classList.toggle("active", viewName === "units");
+
   el.btnBackHome.classList.toggle("hidden", viewName === "home");
+
+  // 推入瀏覽紀錄，讓 Android 系統返回手勢能逐層退回上一頁而非直接關閉 APP
+  if (!fromPopState && viewName !== "home" && viewName !== prevView) {
+    try {
+      window.history.pushState({ view: viewName, dayKey: state.currentDayKey }, "");
+    } catch {
+      // 忽略少數受限環境
+    }
+  }
 
   if (viewName !== "study" && viewName !== "anki" && viewName !== "quiz" && "speechSynthesis" in window) {
     window.speechSynthesis.cancel();
   }
-  if (viewName === "home") {
-    if (state.pendingReload) {
+  if (viewName === "home" || viewName === "units") {
+    if (viewName === "home" && state.pendingReload) {
       location.reload();
       return;
     }
     renderHome();
   }
-  // 切換視圖時回到頂端，避免從首頁底部進入閃卡頁時標題被頂部導覽列遮住
+  // 切換視圖時回到頂端，避免標題被頂部導覽列遮住
   window.scrollTo(0, 0);
+}
+
+/** 處理 Android／三星側邊返回手勢或硬體返回鍵 */
+function handleSystemBack() {
+  // 若有彈窗開啟，優先關閉彈窗並補回一筆 guard state 避免退出 APP
+  if (!el.editModal.classList.contains("hidden")) {
+    el.editModal.classList.add("hidden");
+    window.history.pushState({ view: state.view }, "");
+    return;
+  }
+  if (!el.settingsModal.classList.contains("hidden")) {
+    el.settingsModal.classList.add("hidden");
+    window.history.pushState({ view: state.view }, "");
+    return;
+  }
+
+  if (state.view === "anki") {
+    if (state.anki.dayKey) {
+      openDayStudy(state.anki.dayKey);
+    } else {
+      showView("home", { fromPopState: true });
+    }
+    return;
+  }
+  if (state.view === "quiz") {
+    if (state.quiz.dayKey) {
+      openDayStudy(state.quiz.dayKey);
+    } else {
+      showView("home", { fromPopState: true });
+    }
+    return;
+  }
+  if (state.view === "study") {
+    showView("units", { fromPopState: true });
+    return;
+  }
+  if (state.view === "units" || state.view === "fix") {
+    showView("home", { fromPopState: true });
+  }
 }
 
 /* =========================================================
@@ -1098,8 +1167,10 @@ function renderHome() {
     el.resumeSubtext.textContent = `從 ${firstInfo.fullText} 開始學習`;
   }
 
-  // 單元清單
-  el.totalWordsBadge.textContent = `共 ${state.indexData.days.length} 個單元・${totalWords.toLocaleString("zh-TW")} 字`;
+  // 單元清單摘要（同步顯示於首頁入口與獨立單元頁）
+  const unitsSummary = `共 ${state.indexData.days.length} 個單元・${totalWords.toLocaleString("zh-TW")} 字`;
+  el.totalWordsBadge.textContent = unitsSummary;
+  if (el.homeUnitsSummary) el.homeUnitsSummary.textContent = unitsSummary;
 
   // 今日複習入口、備份提醒、首次引導、近 7 天圖表
   renderHomeExtras(dueTotal);
@@ -2531,12 +2602,75 @@ async function handleImportBackup(file) {
 }
 
 /* =========================================================
-   觸控左右滑動手勢（單手通勤換卡）
+   本機自動保護快照 & 持久儲存申請（降低手動備份負擔）
+   ========================================================= */
+let autoSnapshotTimer = null;
+
+function scheduleAutoSnapshot() {
+  if (autoSnapshotTimer) return;
+  autoSnapshotTimer = setTimeout(async () => {
+    autoSnapshotTimer = null;
+    await saveAutoSnapshotNow();
+  }, 15000);
+}
+
+async function saveAutoSnapshotNow() {
+  try {
+    if (state.cardStates.size === 0 && state.customCards.size === 0) return;
+    const payload = await buildBackupPayload();
+    const raw = JSON.stringify(payload);
+    // 僅在安全大小內寫入 localStorage 緊急快照（< 3MB）
+    if (raw.length < 3_000_000) {
+      localStorage.setItem(AUTO_SNAPSHOT_KEY, raw);
+    }
+  } catch {
+    // 忽略容量上限錯誤
+  }
+}
+
+async function handleRestoreAutoSnapshot() {
+  const raw = localStorage.getItem(AUTO_SNAPSHOT_KEY);
+  if (!raw) {
+    showToast("目前尚未建立本機自動快照");
+    return;
+  }
+  try {
+    const payload = JSON.parse(raw);
+    await importBackup(payload);
+    await reloadRuntimeState();
+    renderHome();
+    showToast(`已從本機自動快照還原（${payload.cards?.length || 0} 筆進度）`);
+  } catch (err) {
+    showToast(`快照還原失敗：${err.message}`);
+  }
+}
+
+async function requestPersistentStorage() {
+  if (!navigator.storage || !navigator.storage.persist) {
+    if (el.persistStatusText) el.persistStatusText.textContent = "標準本機儲存";
+    return;
+  }
+  try {
+    const already = await navigator.storage.persisted();
+    const granted = already || (await navigator.storage.persist());
+    if (el.persistStatusText) {
+      el.persistStatusText.textContent = granted
+        ? "已啟用持久保護（不易被系統清除）"
+        : "標準本機儲存（建議偶爾分享備份）";
+    }
+  } catch {
+    if (el.persistStatusText) el.persistStatusText.textContent = "標準本機儲存";
+  }
+}
+
+/* =========================================================
+   觸控左右滑動手勢（單手通勤換卡，避開側邊系統返回手勢熱區）
    ========================================================= */
 function setupSwipeGestures() {
   let startX = 0;
   let startY = 0;
   let tracking = false;
+  const EDGE_GUARD_PX = 28;
 
   el.cardStage.addEventListener(
     "touchstart",
@@ -2544,6 +2678,11 @@ function setupSwipeGestures() {
       if (e.touches.length !== 1) return;
       startX = e.touches[0].clientX;
       startY = e.touches[0].clientY;
+      // 避開螢幕最左／最右 28px 邊緣，避免與 Android／三星系統返回手勢打架
+      if (startX < EDGE_GUARD_PX || startX > window.innerWidth - EDGE_GUARD_PX) {
+        tracking = false;
+        return;
+      }
       tracking = true;
     },
     { passive: true }
@@ -2697,8 +2836,20 @@ function bindEvents() {
     if (btn) setPreference("unitFilterPref", btn.getAttribute("data-unit-filter-pref"));
   });
   el.btnShareBackup.addEventListener("click", handleShareBackup);
+  el.btnRestoreSnapshot.addEventListener("click", handleRestoreAutoSnapshot);
   el.btnAutoPlay.addEventListener("click", toggleAutoPlay);
   el.btnDictGiveUp.addEventListener("click", handleDictationGiveUp);
+
+  // 首頁「選擇課程單元」與底部雙分頁導覽列
+  el.btnGoUnits.addEventListener("click", () => showView("units"));
+  el.tabHome.addEventListener("click", () => showView("home"));
+  el.tabUnits.addEventListener("click", () => showView("units"));
+
+  // 攔截 Android／三星側邊返回手勢，避免直接跳出 PWA
+  window.addEventListener("popstate", handleSystemBack);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") saveAutoSnapshotNow();
+  });
   el.btnQuizRetryWrong.addEventListener("click", startRetryWrongQuiz);
   el.toastMessage.addEventListener("click", () => {
     if (!state.undoPayload) hideToast();
@@ -2925,10 +3076,17 @@ async function init() {
   bindEvents();
 
   try {
+    try {
+      window.history.replaceState({ view: "home" }, "");
+    } catch {
+      // 忽略
+    }
     await Promise.all([loadIndexData(), reloadRuntimeState()]);
     // 確保靜態索引與 IndexedDB customCards 在首次載入時即完成合併
     syncIndexWithCustomCards();
     renderHome();
+    document.body.classList.add("has-bottom-tabs");
+    requestPersistentStorage();
     registerServiceWorker();
   } catch (err) {
     console.error(err);
