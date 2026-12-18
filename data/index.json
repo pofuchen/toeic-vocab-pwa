@@ -1,0 +1,248 @@
+{
+  "app": "多益單字通",
+  "version": 1,
+  "totalWords": 5861,
+  "generatedAt": "2026-12-17T23:32:24.188854+00:00",
+  "days": [
+    {
+      "key": "day01",
+      "day": "Day01",
+      "file": "data/day01.json",
+      "count": 186
+    },
+    {
+      "key": "day02",
+      "day": "Day02",
+      "file": "data/day02.json",
+      "count": 124
+    },
+    {
+      "key": "day03",
+      "day": "Day03",
+      "file": "data/day03.json",
+      "count": 131
+    },
+    {
+      "key": "day04",
+      "day": "Day04",
+      "file": "data/day04.json",
+      "count": 191
+    },
+    {
+      "key": "day05",
+      "day": "Day05",
+      "file": "data/day05.json",
+      "count": 188
+    },
+    {
+      "key": "day06",
+      "day": "Day06",
+      "file": "data/day06.json",
+      "count": 190
+    },
+    {
+      "key": "day07",
+      "day": "Day07",
+      "file": "data/day07.json",
+      "count": 166
+    },
+    {
+      "key": "day08",
+      "day": "Day08",
+      "file": "data/day08.json",
+      "count": 167
+    },
+    {
+      "key": "day09",
+      "day": "Day09",
+      "file": "data/day09.json",
+      "count": 168
+    },
+    {
+      "key": "day10",
+      "day": "Day10",
+      "file": "data/day10.json",
+      "count": 161
+    },
+    {
+      "key": "day11",
+      "day": "Day11",
+      "file": "data/day11.json",
+      "count": 172
+    },
+    {
+      "key": "day12",
+      "day": "Day12",
+      "file": "data/day12.json",
+      "count": 168
+    },
+    {
+      "key": "day13",
+      "day": "Day13",
+      "file": "data/day13.json",
+      "count": 177
+    },
+    {
+      "key": "day14",
+      "day": "Day14",
+      "file": "data/day14.json",
+      "count": 170
+    },
+    {
+      "key": "day15",
+      "day": "Day15",
+      "file": "data/day15.json",
+      "count": 170
+    },
+    {
+      "key": "day16",
+      "day": "Day16",
+      "file": "data/day16.json",
+      "count": 170
+    },
+    {
+      "key": "day17",
+      "day": "Day17",
+      "file": "data/day17.json",
+      "count": 171
+    },
+    {
+      "key": "day18",
+      "day": "Day18",
+      "file": "data/day18.json",
+      "count": 171
+    },
+    {
+      "key": "day19",
+      "day": "Day19",
+      "file": "data/day19.json",
+      "count": 181
+    },
+    {
+      "key": "day20",
+      "day": "Day20",
+      "file": "data/day20.json",
+      "count": 172
+    },
+    {
+      "key": "day21",
+      "day": "Day21",
+      "file": "data/day21.json",
+      "count": 173
+    },
+    {
+      "key": "day22",
+      "day": "Day22",
+      "file": "data/day22.json",
+      "count": 176
+    },
+    {
+      "key": "day23",
+      "day": "Day23",
+      "file": "data/day23.json",
+      "count": 166
+    },
+    {
+      "key": "day24",
+      "day": "Day24",
+      "file": "data/day24.json",
+      "count": 173
+    },
+    {
+      "key": "day25",
+      "day": "Day25",
+      "file": "data/day25.json",
+      "count": 176
+    },
+    {
+      "key": "day26",
+      "day": "Day26",
+      "file": "data/day26.json",
+      "count": 172
+    },
+    {
+      "key": "day27",
+      "day": "Day27",
+      "file": "data/day27.json",
+      "count": 159
+    },
+    {
+      "key": "day28",
+      "day": "Day28",
+      "file": "data/day28.json",
+      "count": 167
+    },
+    {
+      "key": "day29",
+      "day": "Day29",
+      "file": "data/day29.json",
+      "count": 175
+    },
+    {
+      "key": "day30",
+      "day": "Day30",
+      "file": "data/day30.json",
+      "count": 168
+    },
+    {
+      "key": "day31",
+      "day": "Day31",
+      "file": "data/day31.json",
+      "count": 107
+    },
+    {
+      "key": "day32",
+      "day": "Day32",
+      "file": "data/day32.json",
+      "count": 87
+    },
+    {
+      "key": "day33",
+      "day": "Day33",
+      "file": "data/day33.json",
+      "count": 69
+    },
+    {
+      "key": "day34",
+      "day": "Day34",
+      "file": "data/day34.json",
+      "count": 66
+    },
+    {
+      "key": "day35",
+      "day": "Day35",
+      "file": "data/day35.json",
+      "count": 64
+    },
+    {
+      "key": "day36",
+      "day": "Day36",
+      "file": "data/day36.json",
+      "count": 70
+    },
+    {
+      "key": "day37",
+      "day": "Day37",
+      "file": "data/day37.json",
+      "count": 64
+    },
+    {
+      "key": "day38",
+      "day": "Day38",
+      "file": "data/day38.json",
+      "count": 60
+    },
+    {
+      "key": "day39",
+      "day": "Day39",
+      "file": "data/day39.json",
+      "count": 80
+    },
+    {
+      "key": "day40",
+      "day": "Day40",
+      "file": "data/day40.json",
+      "count": 95
+    }
+  ]
+}
