@@ -1382,20 +1382,20 @@ body.list-compact .day-card-heading {
   gap: 1px;
 }
 
-body.list-compact .day-card-title {
-  font-size: 0.92rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
+body.list-compact .day-card-title,
+body.list-compact.density-commute .day-card-title {
+  font-size: 1.04rem;
+  font-weight: 900;
+  letter-spacing: 0.02em;
 }
 
+body.list-compact .day-card-topic,
 body.list-compact .day-card-subtitle {
   display: none;
 }
 
 body.list-compact .day-card-stats {
-  font-size: 0.74rem;
+  font-size: 0.78rem;
 }
 
 body.list-compact .day-progress-track {

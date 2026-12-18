@@ -95,16 +95,17 @@ function getDayMetaInfo(dayKeyOrLabel) {
   const raw = String(dayKeyOrLabel || "").trim();
   const match = raw.match(/(\d+)/);
   if (!match) {
-    return { code: raw, mainTitle: raw, subtitle: "", fullText: raw };
+    return { code: raw, titleOnly: "", mainTitle: raw, subtitle: "", fullText: raw };
   }
   const num = match[1].padStart(2, "0");
   const code = `UNIT ${num}`;
   const meta = DAY_META[num];
   if (!meta) {
-    return { code, mainTitle: code, subtitle: "", fullText: code };
+    return { code, titleOnly: "", mainTitle: code, subtitle: "", fullText: code };
   }
   return {
     code,
+    titleOnly: meta.title,
     mainTitle: `${code}｜${meta.title}`,
     subtitle: meta.subtitle,
     fullText: `${code}｜${meta.title}（${meta.subtitle}）`,
@@ -1232,7 +1233,7 @@ function renderHome() {
     btn.innerHTML = `
       <div class="day-card-top">
         <div class="day-card-heading">
-          <span class="day-card-title">${escapeHtml(info.mainTitle)}</span>
+          <span class="day-card-title"><span class="day-card-code">${escapeHtml(info.code)}</span>${info.titleOnly ? `<span class="day-card-topic">｜${escapeHtml(info.titleOnly)}</span>` : ""}</span>
           ${info.subtitle ? `<span class="day-card-subtitle">${escapeHtml(info.subtitle)}</span>` : ""}
         </div>
         <span class="day-card-stats">已掌握 ${done} / ${d.count}（${pct}%）${(dueByDay.get(d.key) || 0) > 0 ? `<span class="day-due-badge" title="今日到期的 Anki 星號">🧠 ${dueByDay.get(d.key)}</span>` : ""}</span>
