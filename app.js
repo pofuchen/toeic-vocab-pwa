@@ -1232,12 +1232,14 @@ function renderHome() {
     btn.className = "day-card";
     btn.innerHTML = `
       <div class="day-card-top">
-        <div class="day-card-heading">
-          <span class="day-card-title"><span class="day-card-code">${escapeHtml(info.code)}</span>${info.titleOnly ? `<span class="day-card-topic">｜${escapeHtml(info.titleOnly)}</span>` : ""}</span>
-          ${info.subtitle ? `<span class="day-card-subtitle">${escapeHtml(info.subtitle)}</span>` : ""}
-        </div>
+        <span class="day-card-title"><span class="day-card-code">${escapeHtml(info.code)}</span></span>
         <span class="day-card-stats">已掌握 ${done} / ${d.count}（${pct}%）${(dueByDay.get(d.key) || 0) > 0 ? `<span class="day-due-badge" title="今日到期的 Anki 星號">🧠 ${dueByDay.get(d.key)}</span>` : ""}</span>
       </div>
+      ${
+        info.titleOnly || info.subtitle
+          ? `<div class="day-card-meta-line">${info.titleOnly ? `<span class="day-card-topic">${escapeHtml(info.titleOnly)}</span>` : ""}${info.titleOnly && info.subtitle ? `<span class="day-card-sep">｜</span>` : ""}${info.subtitle ? `<span class="day-card-subtitle">${escapeHtml(info.subtitle)}</span>` : ""}</div>`
+          : ""
+      }
       <div class="day-progress-track">
         <div class="day-progress-fill" style="width:${pct}%"></div>
       </div>
