@@ -167,11 +167,13 @@ const state = {
   pendingReload: false,
 
   // 當前視圖與學習牌組狀態
-  view: "home",              // 'home' | 'study' | 'anki' | 'quiz' | 'fix'
+  view: "home",              // 'home' | 'units' | 'unitDetail' | 'study' | 'anki' | 'quiz' | 'fix'
   searchScope: "all",        // 'all' | 'word' | 'example' | 'meaning'
   studyMode: "day",          // 'day' | 'starred' | 'mastered'
   currentDayKey: null,
   filterMode: "all",         // 'all' | 'unmastered' | 'starred'
+  unitDetailSort: "order",   // 'order' | 'az' | 'za' | 'unmastered' | 'starred'
+  unitDetailHideMeaning: false,
   deck: [],                  // 當前顯示的合併後卡片清單
   currentIndex: 0,
   isFlipped: false,
@@ -215,6 +217,7 @@ const el = {
 
   viewHome: document.getElementById("viewHome"),
   viewUnits: document.getElementById("viewUnits"),
+  viewUnitDetail: document.getElementById("viewUnitDetail"),
   viewStudy: document.getElementById("viewStudy"),
   viewAnki: document.getElementById("viewAnki"),
   viewQuiz: document.getElementById("viewQuiz"),
@@ -224,6 +227,15 @@ const el = {
   tabUnits: document.getElementById("tabUnits"),
   btnGoUnits: document.getElementById("btnGoUnits"),
   homeUnitsSummary: document.getElementById("homeUnitsSummary"),
+
+  // 獨立單元單字清單頁（WordUp 風格）
+  unitDetailTitle: document.getElementById("unitDetailTitle"),
+  unitDetailSub: document.getElementById("unitDetailSub"),
+  unitDetailCount: document.getElementById("unitDetailCount"),
+  unitDetailToolbar: document.getElementById("unitDetailToolbar"),
+  btnToggleListMeaning: document.getElementById("btnToggleListMeaning"),
+  unitWordList: document.getElementById("unitWordList"),
+  btnStartFlashcards: document.getElementById("btnStartFlashcards"),
 
   // 首頁
   globalSearchInput: document.getElementById("globalSearchInput"),
@@ -792,7 +804,7 @@ function renderHighlightedExample(exampleText, targetWord) {
 /* =========================================================
    獨立語音朗讀（Web Speech API，支援 0.8x / 1.0x / 1.2x 語速）
    ========================================================= */
-function speakText(text, onEndCallback = null) {
+function speakText(text, onEndCallback = null, accentOverride = null) {
   const content = (text || "").trim();
   if (!content) {
     if (typeof onEndCallback === "function") onEndCallback();
@@ -804,15 +816,16 @@ function speakText(text, onEndCallback = null) {
     return;
   }
 
+  const targetLang = accentOverride || state.accent;
   window.speechSynthesis.cancel();
   const utter = new SpeechSynthesisUtterance(content);
-  utter.lang = state.accent;
+  utter.lang = targetLang;
   utter.rate = state.speechRate || 1.0;
 
   const voices = window.speechSynthesis.getVoices();
   const exactVoice =
-    voices.find((v) => v.lang.replace("_", "-").toLowerCase() === state.accent.toLowerCase()) ||
-    voices.find((v) => v.lang.toLowerCase().startsWith(state.accent.slice(0, 2).toLowerCase()));
+    voices.find((v) => v.lang.replace("_", "-").toLowerCase() === targetLang.toLowerCase()) ||
+    voices.find((v) => v.lang.toLowerCase().startsWith(targetLang.slice(0, 2).toLowerCase()));
   if (exactVoice) {
     utter.voice = exactVoice;
   }
@@ -981,6 +994,7 @@ function showView(viewName, { fromPopState = false } = {}) {
 
   el.viewHome.classList.toggle("hidden", viewName !== "home");
   el.viewUnits.classList.toggle("hidden", viewName !== "units");
+  el.viewUnitDetail.classList.toggle("hidden", viewName !== "unitDetail");
   el.viewStudy.classList.toggle("hidden", viewName !== "study");
   el.viewAnki.classList.toggle("hidden", viewName !== "anki");
   el.viewQuiz.classList.toggle("hidden", viewName !== "quiz");
@@ -1034,7 +1048,7 @@ function handleSystemBack() {
 
   if (state.view === "anki") {
     if (state.anki.dayKey) {
-      openDayStudy(state.anki.dayKey);
+      openUnitDetail(state.anki.dayKey, { fromPopState: true });
     } else {
       showView("home", { fromPopState: true });
     }
@@ -1042,13 +1056,21 @@ function handleSystemBack() {
   }
   if (state.view === "quiz") {
     if (state.quiz.dayKey) {
-      openDayStudy(state.quiz.dayKey);
+      openUnitDetail(state.quiz.dayKey, { fromPopState: true });
     } else {
       showView("home", { fromPopState: true });
     }
     return;
   }
   if (state.view === "study") {
+    if (state.studyMode === "day" && state.currentDayKey) {
+      openUnitDetail(state.currentDayKey, { fromPopState: true });
+    } else {
+      showView("home", { fromPopState: true });
+    }
+    return;
+  }
+  if (state.view === "unitDetail") {
     showView("units", { fromPopState: true });
     return;
   }
@@ -1244,7 +1266,7 @@ function renderHome() {
         <div class="day-progress-fill" style="width:${pct}%"></div>
       </div>
     `;
-    btn.addEventListener("click", () => openDayStudy(d.key));
+    btn.addEventListener("click", () => openUnitDetail(d.key));
     fragment.appendChild(btn);
   }
   el.dayList.innerHTML = "";
@@ -1512,6 +1534,118 @@ async function handleGlobalSearch(rawQuery) {
 }
 
 /* =========================================================
+   WordUp 風格：獨立單元單字清單頁（進入單元先瀏覽全部單字）
+   ========================================================= */
+async function openUnitDetail(dayKey, { fromPopState = false } = {}) {
+  await loadDayCards(dayKey);
+  state.currentDayKey = dayKey;
+  showView("unitDetail", { fromPopState });
+  renderUnitDetail();
+}
+
+function renderUnitDetail() {
+  const dayKey = state.currentDayKey;
+  if (!dayKey) return;
+  const rawCards = state.dayCache.get(dayKey) || [];
+  const mergedAll = rawCards.map(mergeCard);
+
+  const info = getDayMetaInfo(dayKey);
+  el.unitDetailTitle.textContent = info.mainTitle;
+  el.unitDetailSub.textContent = info.subtitle || "";
+  el.unitDetailCount.textContent = `${mergedAll.length} 個單字`;
+
+  // 更新本單元 Anki 到期星號數角標
+  const dueStarCount = mergedAll.reduce(
+    (acc, c) => acc + (c.starred && isSm2Due(c.sm2) ? 1 : 0),
+    0
+  );
+  el.ankiDueBadge.textContent = String(dueStarCount);
+
+  // 同步排序／篩選膠囊高亮與中文顯示按鈕文字
+  el.unitDetailToolbar.querySelectorAll("[data-unit-sort]").forEach((btn) => {
+    btn.classList.toggle("active", btn.getAttribute("data-unit-sort") === state.unitDetailSort);
+  });
+  el.btnToggleListMeaning.classList.toggle("active", state.unitDetailHideMeaning);
+  el.btnToggleListMeaning.textContent = state.unitDetailHideMeaning ? "👁️ 顯示中文" : "👁️ 隱藏中文";
+
+  // 依目前選項過濾與排序
+  let list = [...mergedAll];
+  if (state.unitDetailSort === "unmastered") {
+    list = list.filter((c) => !c.mastered);
+  } else if (state.unitDetailSort === "starred") {
+    list = list.filter((c) => c.starred);
+  } else if (state.unitDetailSort === "az") {
+    list.sort((a, b) => a.word.localeCompare(b.word, "en", { sensitivity: "base" }));
+  } else if (state.unitDetailSort === "za") {
+    list.sort((a, b) => b.word.localeCompare(a.word, "en", { sensitivity: "base" }));
+  }
+
+  if (list.length === 0) {
+    el.unitWordList.innerHTML = `<div class="empty-state" style="border:none;">此篩選條件目前沒有單字</div>`;
+    return;
+  }
+
+  const frag = document.createDocumentFragment();
+  for (const card of list) {
+    const prof = Math.max(0, Math.min(3, Number(card.proficiency ?? (card.mastered ? 3 : 0))));
+    const dotClass = card.mastered || prof >= 3 ? "is-mastered" : prof > 0 ? "is-learning" : "";
+
+    const row = document.createElement("div");
+    row.className = "unit-word-row";
+    row.innerHTML = `
+      <div class="unit-word-left">
+        <span class="word-status-dot ${dotClass}" title="熟練度 ${prof}/3"></span>
+        <div class="unit-word-text">
+          <div class="unit-word-main">${escapeHtml(card.word)}${card.pos ? `<span class="unit-word-pos">${escapeHtml(card.pos)}</span>` : ""}</div>
+          ${state.unitDetailHideMeaning ? "" : `<div class="unit-word-meaning">${escapeHtml(card.meaning_zh || "")}</div>`}
+        </div>
+      </div>
+      <div class="unit-word-actions">
+        <button type="button" class="row-icon-btn row-speak-us" aria-label="美式發音" title="美式發音">🇺🇸</button>
+        <button type="button" class="row-icon-btn row-speak-gb" aria-label="英式發音" title="英式發音">🇬🇧</button>
+        <button type="button" class="row-icon-btn row-star-btn${card.starred ? " is-starred" : ""}" aria-label="切換星號" title="切換星號">${card.starred ? "★" : "☆"}</button>
+      </div>
+    `;
+
+    // 美式發音（獨立不觸發開卡）
+    row.querySelector(".row-speak-us").addEventListener("click", (e) => {
+      e.stopPropagation();
+      speakText(resolveWordPronunciation(card.word, card.pos), null, "en-US");
+    });
+
+    // 英式發音（獨立不觸發開卡）
+    row.querySelector(".row-speak-gb").addEventListener("click", (e) => {
+      e.stopPropagation();
+      speakText(resolveWordPronunciation(card.word, card.pos), null, "en-GB");
+    });
+
+    // 一鍵切換星號（獨立不觸發開卡）
+    const starBtn = row.querySelector(".row-star-btn");
+    starBtn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const latest = mergeCard(card);
+      const nextStar = !latest.starred;
+      const patch = nextStar
+        ? { starred: true, mastered: false, proficiency: Math.min(2, latest.proficiency ?? 0) }
+        : { starred: false };
+      await updateCardState(latest, patch);
+      renderUnitDetail();
+      showToast(nextStar ? `★ 已加入星號「${latest.word}」` : `☆ 已取消「${latest.word}」星號`);
+    });
+
+    // 點擊該列直接跳到閃卡頁的這張卡片
+    row.addEventListener("click", () => {
+      openDayStudy(dayKey, card.id, "all");
+    });
+
+    frag.appendChild(row);
+  }
+
+  el.unitWordList.innerHTML = "";
+  el.unitWordList.appendChild(frag);
+}
+
+/* =========================================================
    開啟學習模式（單一 Day / 星號待複習 / 已掌握複習）
    ========================================================= */
 async function openDayStudy(dayKey, targetCardId = null, filterMode = null) {
@@ -1676,8 +1810,9 @@ function renderCurrentCard() {
   if (card.needsFix) pills.push(`<span class="pill pill-fix">🛠️ 待修正</span>`);
   el.cardStatusPills.innerHTML = pills.join("");
 
-  // 正面
+  // 正面（單一單元模式下頂部標題已顯示 UNIT，隱藏重複標籤以騰出更多版面空間）
   const cardDayInfo = getDayMetaInfo(card.dayKey || card.day);
+  el.frontDayTag.classList.toggle("hidden", state.studyMode === "day");
   el.frontDayTag.innerHTML = cardDayInfo.subtitle
     ? `${escapeHtml(cardDayInfo.mainTitle)} <span class="day-chip-sub">${escapeHtml(cardDayInfo.subtitle)}</span>`
     : escapeHtml(cardDayInfo.mainTitle);
@@ -2735,7 +2870,19 @@ function setupSwipeGestures() {
    事件綁定與 PWA Service Worker 註冊
    ========================================================= */
 function bindEvents() {
-  el.btnBackHome.addEventListener("click", () => showView("home"));
+  el.btnBackHome.addEventListener("click", () => {
+    if (state.view === "study" && state.studyMode === "day" && state.currentDayKey) {
+      openUnitDetail(state.currentDayKey);
+    } else if (state.view === "unitDetail") {
+      showView("units");
+    } else if (state.view === "anki" && state.anki.dayKey) {
+      openUnitDetail(state.anki.dayKey);
+    } else if (state.view === "quiz" && state.quiz.dayKey) {
+      openUnitDetail(state.quiz.dayKey);
+    } else {
+      showView("home");
+    }
+  });
   el.brandTitle.addEventListener("click", () => showView("home"));
 
   // 主題一鍵切換
@@ -2828,11 +2975,27 @@ function bindEvents() {
 
   // V2：Anki 視圖事件
   el.btnAnkiBackUnit.addEventListener("click", () =>
-    state.anki.dayKey ? openDayStudy(state.anki.dayKey) : showView("home")
+    state.anki.dayKey ? openUnitDetail(state.anki.dayKey) : showView("home")
   );
   el.btnAnkiReturnFromEmpty.addEventListener("click", () =>
-    state.anki.dayKey ? openDayStudy(state.anki.dayKey) : showView("home")
+    state.anki.dayKey ? openUnitDetail(state.anki.dayKey) : showView("home")
   );
+
+  // WordUp 風格單元單字清單頁事件
+  el.unitDetailToolbar.addEventListener("click", (e) => {
+    const sortBtn = e.target.closest("[data-unit-sort]");
+    if (sortBtn) {
+      state.unitDetailSort = sortBtn.getAttribute("data-unit-sort");
+      renderUnitDetail();
+    }
+  });
+  el.btnToggleListMeaning.addEventListener("click", () => {
+    state.unitDetailHideMeaning = !state.unitDetailHideMeaning;
+    renderUnitDetail();
+  });
+  el.btnStartFlashcards.addEventListener("click", () => {
+    if (state.currentDayKey) openDayStudy(state.currentDayKey);
+  });
 
   // 首頁新功能：今日複習、備份提醒、首次引導、Undo 秒數、只重測錯題、Toast 點擊關閉
   el.btnTodayReview.addEventListener("click", openTodayReview);
@@ -2905,8 +3068,8 @@ function bindEvents() {
   });
 
   // V2：測驗視圖事件
-  el.btnQuizBackUnit.addEventListener("click", () => openDayStudy(state.quiz.dayKey));
-  el.btnQuizDoneBack.addEventListener("click", () => openDayStudy(state.quiz.dayKey));
+  el.btnQuizBackUnit.addEventListener("click", () => openUnitDetail(state.quiz.dayKey));
+  el.btnQuizDoneBack.addEventListener("click", () => openUnitDetail(state.quiz.dayKey));
   el.quizScopeGroup.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-quiz-scope]");
     if (!btn) return;

@@ -148,7 +148,49 @@
       </section>
     </main>
 
-    <!-- ========== 閃卡學習視圖 ========== -->
+    <!-- ========== 獨立單元單字清單視圖（WordUp 風格） ========== -->
+    <main id="viewUnitDetail" class="view hidden">
+      <div class="study-header">
+        <div class="study-meta">
+          <strong id="unitDetailTitle">UNIT 01｜雇用</strong>
+          <span id="unitDetailSub" class="study-counter">擺脫失業</span>
+        </div>
+        <span id="unitDetailCount" class="muted-text" style="white-space:nowrap;">0 個單字</span>
+      </div>
+
+      <!-- 單元專屬模式入口：Anki 星號複習 & 單元測驗 -->
+      <div id="unitModeBar" class="unit-mode-bar">
+        <button id="btnOpenAnki" class="mode-entry-btn mode-entry-anki" type="button">
+          <span>🧠 Anki 星號複習</span>
+          <span id="ankiDueBadge" class="badge">0</span>
+        </button>
+        <button id="btnOpenQuiz" class="mode-entry-btn mode-entry-quiz" type="button">
+          <span>📝 單元測驗</span>
+        </button>
+      </div>
+
+      <!-- 排序與篩選膠囊列 -->
+      <div id="unitDetailToolbar" class="day-filter-bar" role="group" aria-label="單字排序與篩選">
+        <button type="button" class="day-filter-chip active" data-unit-sort="order">原順序</button>
+        <button type="button" class="day-filter-chip" data-unit-sort="az">A → Z</button>
+        <button type="button" class="day-filter-chip" data-unit-sort="za">Z → A</button>
+        <button type="button" class="day-filter-chip" data-unit-sort="unmastered">未熟記</button>
+        <button type="button" class="day-filter-chip" data-unit-sort="starred">只看星號</button>
+        <button id="btnToggleListMeaning" type="button" class="day-filter-chip">👁️ 隱藏中文</button>
+      </div>
+
+      <!-- 單字列表 -->
+      <div id="unitWordList" class="unit-word-list"></div>
+
+      <!-- 底部固定「開始閃卡複習」大按鈕 -->
+      <div class="unit-detail-dock">
+        <button id="btnStartFlashcards" class="action-btn action-mastered" type="button">
+          🃏 開始閃卡複習
+        </button>
+      </div>
+    </main>
+
+    <!-- ========== 閃卡學習視圖（一屏滿版，底部按鈕免捲動直接點按） ========== -->
     <main id="viewStudy" class="view hidden">
       <!-- 學習頂部狀態列 -->
       <div class="study-header">
@@ -161,17 +203,6 @@
           <button id="btnFilterMode" class="chip-btn" type="button" title="切換顯示範圍">全部</button>
           <button id="btnAccentToggle" class="chip-btn chip-accent" type="button" title="切換美式或英式發音">🇺🇸 美式</button>
         </div>
-      </div>
-
-      <!-- 單元專屬 V2 模式入口：獨立 Anki 複習 & 單元測驗 -->
-      <div id="unitModeBar" class="unit-mode-bar">
-        <button id="btnOpenAnki" class="mode-entry-btn mode-entry-anki" type="button">
-          <span>🧠 Anki 星號複習</span>
-          <span id="ankiDueBadge" class="badge">0</span>
-        </button>
-        <button id="btnOpenQuiz" class="mode-entry-btn mode-entry-quiz" type="button">
-          <span>📝 單元測驗</span>
-        </button>
       </div>
 
       <!-- 單張進度條 -->
