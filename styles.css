@@ -804,7 +804,20 @@ html[data-theme="dark"] .stat-streak {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  min-height: 36px;
+  min-height: 34px;
+}
+
+.card-utility-right {
+  justify-content: flex-end;
+}
+
+.card-front-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .status-pills {
@@ -873,29 +886,28 @@ html[data-theme="dark"] .pill-starred {
   cursor: default;
 }
 
-/* ========== 3D 翻轉閃卡（一屏滿版自適應，底部按鈕永遠可見免捲動） ========== */
+/* ========== 3D 翻轉閃卡（大螢幕手機一屏滿版免捲動，極矮視窗保有最小高度不塌陷） ========== */
 #viewStudy:not(.hidden),
 #viewAnki:not(.hidden) {
-  height: calc(100dvh - 67px);
-  overflow: hidden;
+  min-height: calc(100dvh - 67px);
   padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
   gap: 8px;
 }
 
 .card-stage {
-  flex: 1;
-  min-height: 0;
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 260px;
   perspective: 1200px;
-  display: flex;
+  display: grid;
   touch-action: pan-y;
 }
 
 .flashcard {
   position: relative;
   width: 100%;
-  min-height: 0;
   height: 100%;
-  flex: 1;
+  min-height: 260px;
   transform-style: preserve-3d;
   transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
   cursor: pointer;
@@ -914,7 +926,7 @@ html[data-theme="dark"] .pill-starred {
   border: 2px solid var(--border);
   border-radius: 22px;
   box-shadow: var(--shadow);
-  padding: 16px 18px;
+  padding: 18px 18px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -2347,4 +2359,51 @@ html[data-theme="dark"] .row-star-btn.is-starred {
 
 .unit-detail-dock .action-btn {
   width: 100%;
+}
+
+/* ========== 首頁精簡快捷列 & 設定面板備份／檢查更新樣式 ========== */
+.home-quick-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.edit-dict-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.backup-btn-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.backup-primary-btn {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.setting-note-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.text-link-btn {
+  border: none;
+  background: transparent;
+  color: var(--accent-strong);
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+html[data-theme="dark"] .text-link-btn {
+  color: var(--accent);
 }

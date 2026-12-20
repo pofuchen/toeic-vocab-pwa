@@ -38,6 +38,8 @@ import { planCsvSmartMerge } from "./csv_import.js";
 
 const DEFAULT_DAILY_GOAL = 30;
 const UNDO_TIMEOUT_MS = 3000;
+const APP_CACHE_VERSION = "toeic-vocab-pass-v31";
+const APP_VERSION_LABEL = "v31";
 const DAY_PAGE_SIZE = 10;
 const DAY_PAGE_KEY = "toeic_pref_day_page";
 const LAST_BACKUP_KEY = "toeic_last_backup_at";
@@ -202,6 +204,7 @@ const state = {
   // 編輯與 Undo 暫存
   editingCard: null,
   editingReturnToDay: false,
+  editingNoteOnly: false,
   toastTimer: null,
   toastQueue: [],
   toastActive: false,
@@ -254,9 +257,6 @@ const el = {
   statStreak: document.getElementById("statStreak"),
   btnOpenFixQueue: document.getElementById("btnOpenFixQueue"),
   fixQueueBadge: document.getElementById("fixQueueBadge"),
-  btnImportCsv: document.getElementById("btnImportCsv"),
-  importCsvInput: document.getElementById("importCsvInput"),
-  btnExportBackup: document.getElementById("btnExportBackup"),
   btnImportBackup: document.getElementById("btnImportBackup"),
   importFileInput: document.getElementById("importFileInput"),
   totalWordsBadge: document.getElementById("totalWordsBadge"),
@@ -388,6 +388,7 @@ const el = {
   editModal: document.getElementById("editModal"),
   editModalTitle: document.getElementById("editModalTitle"),
   editCardForm: document.getElementById("editCardForm"),
+  editDictFields: document.getElementById("editDictFields"),
   editWord: document.getElementById("editWord"),
   editPos: document.getElementById("editPos"),
   editMeaning: document.getElementById("editMeaning"),
@@ -416,6 +417,8 @@ const el = {
   autoPlayModeGroup: document.getElementById("autoPlayModeGroup"),
   unitFilterPrefGroup: document.getElementById("unitFilterPrefGroup"),
   btnShareBackup: document.getElementById("btnShareBackup"),
+  btnCheckAppUpdate: document.getElementById("btnCheckAppUpdate"),
+  appVersionText: document.getElementById("appVersionText"),
   btnRestoreSnapshot: document.getElementById("btnRestoreSnapshot"),
   persistStatusText: document.getElementById("persistStatusText"),
   swStatusText: document.getElementById("swStatusText"),
@@ -1838,6 +1841,7 @@ function renderCurrentCard() {
 
   el.flashcard.classList.toggle("is-flipped", state.isFlipped);
   el.btnMarkStar.textContent = card.starred ? "☆ 取消星號" : "★ 不熟／加星號";
+  el.btnEditCard.textContent = card.note && card.note.trim() ? "📝 註記 ✓" : "📝 註記";
 
   // 記錄上次進度（僅針對 Day 模式）
   if (state.studyMode === "day") {
@@ -1959,28 +1963,36 @@ async function markCurrentCard(action) {
       if (state.currentIndex >= state.deck.length) {
         state.currentIndex = Math.max(0, state.deck.length - 1);
       }
-    } else if (state.currentIndex < state.deck.length - 1) {
-      state.currentIndex += 1;
+      state.isFlipped = false;
     }
 
-    state.isFlipped = false;
+    // 加星號停留在原本這張單字卡，直到使用者主動按下一張或左右滑動切換
     renderCurrentCard();
     showToast(`★ 已將「${card.word}」加入星號待複習`);
   }
 }
 
 /* =========================================================
-   手動編輯與待修正區
+   個人註記（單字卡）與完整編輯（待修正區）
    ========================================================= */
-function openEditModal(card, returnToOriginDay = false) {
+function openEditModal(card, returnToOriginDay = false, noteOnly = false) {
   state.editingCard = card;
   state.editingReturnToDay = returnToOriginDay;
+  state.editingNoteOnly = noteOnly;
 
-  const info = getDayMetaInfo(card.dayKey || card.day);
-  el.editModalTitle.textContent = returnToOriginDay
-    ? `修正單字（${info.fullText}）`
-    : `編輯單字與筆記（${info.fullText}）`;
-  el.btnSaveEdit.textContent = returnToOriginDay ? "儲存並返回原單元" : "儲存修改";
+  el.editDictFields.classList.toggle("hidden", noteOnly);
+  el.editWord.required = !noteOnly;
+
+  if (noteOnly) {
+    el.editModalTitle.textContent = `📝 個人註記（${card.word}）`;
+    el.btnSaveEdit.textContent = "儲存註記";
+  } else {
+    const info = getDayMetaInfo(card.dayKey || card.day);
+    el.editModalTitle.textContent = returnToOriginDay
+      ? `🛠️ 修正單字（${info.fullText}）`
+      : `編輯單字與筆記（${info.fullText}）`;
+    el.btnSaveEdit.textContent = returnToOriginDay ? "儲存並返回原單元" : "儲存修改";
+  }
 
   el.editWord.value = card.word || "";
   el.editPos.value = card.pos || "";
@@ -1990,12 +2002,29 @@ function openEditModal(card, returnToOriginDay = false) {
   el.editNote.value = card.note || "";
 
   el.editModal.classList.remove("hidden");
+  if (noteOnly) {
+    setTimeout(() => el.editNote.focus(), 60);
+  }
 }
 
 async function handleSaveEdit(event) {
   event.preventDefault();
   const card = state.editingCard;
   if (!card) return;
+
+  const note = el.editNote.value.trim();
+
+  if (state.editingNoteOnly) {
+    // 單字卡內僅儲存個人筆記，不更動原單字／解釋／例句
+    await updateCardState(card, { note });
+    el.editModal.classList.add("hidden");
+    if (state.view === "study") {
+      state.deck[state.currentIndex] = { ...card, note };
+      renderCurrentCard();
+    }
+    showToast(note ? "已儲存個人註記" : "已清除個人註記");
+    return;
+  }
 
   const overrides = {
     word: el.editWord.value.trim() || card.word,
@@ -2004,7 +2033,6 @@ async function handleSaveEdit(event) {
     example_en: el.editExampleEn.value.trim(),
     example_zh: el.editExampleZh.value.trim(),
   };
-  const note = el.editNote.value.trim();
 
   await updateCardState(card, {
     overrides,
@@ -2806,6 +2834,52 @@ async function handleRestoreAutoSnapshot() {
   }
 }
 
+/** 主動檢查遠端 GitHub Pages 是否有新版 sw.js，有則自動更新並重整 */
+async function checkForAppUpdate() {
+  if (!navigator.onLine) {
+    showToast("目前處於離線狀態，無法檢查更新");
+    return;
+  }
+
+  const btn = el.btnCheckAppUpdate;
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "⏳ 檢查中…";
+  }
+
+  try {
+    const res = await fetch(`./sw.js?t=${Date.now()}`, { cache: "no-store" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const swText = await res.text();
+    const match = swText.match(/CACHE_NAME\s*=\s*["']([^"']+)["']/);
+    const remoteCache = match ? match[1] : null;
+    const remoteShort = remoteCache ? remoteCache.replace(/^.*-(v\d+)$/i, "$1") : "新版";
+
+    if (remoteCache && remoteCache === APP_CACHE_VERSION) {
+      showToast(`✅ 目前已經是最新版本（${APP_VERSION_LABEL}）`);
+      return;
+    }
+
+    showToast(`🔄 發現新版本（${remoteShort}），正在更新快取…`);
+    if ("serviceWorker" in navigator) {
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (reg) {
+        await reg.update();
+        // 等待新 Service Worker 完成安裝與接管
+        await new Promise((resolve) => setTimeout(resolve, 1200));
+      }
+    }
+    window.location.reload();
+  } catch (err) {
+    showToast(`檢查更新失敗：${err.message}`);
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "🔄 檢查更新";
+    }
+  }
+}
+
 async function requestPersistentStorage() {
   if (!navigator.storage || !navigator.storage.persist) {
     if (el.persistStatusText) el.persistStatusText.textContent = "標準本機儲存";
@@ -2957,11 +3031,8 @@ function bindEvents() {
   el.statCardStarred.addEventListener("click", () => openSpecialDeck("starred"));
   el.statCardMastered.addEventListener("click", () => openSpecialDeck("mastered"));
 
-  // 工具列
+  // 工具列與設定備份
   el.btnOpenFixQueue.addEventListener("click", openFixQueueView);
-  el.btnImportCsv.addEventListener("click", () => el.importCsvInput.click());
-  el.importCsvInput.addEventListener("change", (e) => handleImportCsv(e.target.files?.[0]));
-  el.btnExportBackup.addEventListener("click", handleExportBackup);
   el.btnImportBackup.addEventListener("click", () => el.importFileInput.click());
   el.importFileInput.addEventListener("change", (e) => handleImportBackup(e.target.files?.[0]));
 
@@ -2999,7 +3070,7 @@ function bindEvents() {
 
   // 首頁新功能：今日複習、備份提醒、首次引導、Undo 秒數、只重測錯題、Toast 點擊關閉
   el.btnTodayReview.addEventListener("click", openTodayReview);
-  el.btnReminderBackup.addEventListener("click", handleExportBackup);
+  el.btnReminderBackup.addEventListener("click", handleShareBackup);
   el.btnReminderSnooze.addEventListener("click", () => {
     localStorage.setItem(BACKUP_SNOOZE_KEY, getTodayKey());
     renderHome();
@@ -3025,6 +3096,7 @@ function bindEvents() {
     if (btn) setPreference("unitFilterPref", btn.getAttribute("data-unit-filter-pref"));
   });
   el.btnShareBackup.addEventListener("click", handleShareBackup);
+  el.btnCheckAppUpdate.addEventListener("click", checkForAppUpdate);
   el.btnRestoreSnapshot.addEventListener("click", handleRestoreAutoSnapshot);
   el.btnAutoPlay.addEventListener("click", toggleAutoPlay);
   el.btnDictGiveUp.addEventListener("click", handleDictationGiveUp);
@@ -3171,10 +3243,10 @@ function bindEvents() {
     renderCurrentCard();
   });
 
-  // 獨立編輯與待修正按鈕
+  // 獨立個人註記與待修正按鈕（單字卡僅開啟註記模式；完整編輯留在待修正區）
   el.btnEditCard.addEventListener("click", () => {
     const card = state.deck[state.currentIndex];
-    if (card) openEditModal(card, false);
+    if (card) openEditModal(card, false, true);
   });
   el.btnMoveToFix.addEventListener("click", moveCurrentCardToFixQueue);
   el.editCardForm.addEventListener("submit", handleSaveEdit);
@@ -3275,6 +3347,7 @@ async function init() {
     syncIndexWithCustomCards();
     renderHome();
     document.body.classList.add("has-bottom-tabs");
+    if (el.appVersionText) el.appVersionText.textContent = APP_VERSION_LABEL;
     requestPersistentStorage();
     registerServiceWorker();
   } catch (err) {

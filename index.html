@@ -110,27 +110,18 @@
       <!-- 3.1 近 7 天刷字數 -->
       <section id="weekChart" class="week-chart" aria-label="近 7 天刷字數"></section>
 
-      <!-- 4. 工具入口：待修正區 + 備份匯出/匯入 + CSV 智慧合併 -->
-      <section class="tools-row">
-        <button id="btnOpenFixQueue" class="tool-btn tool-btn-fix" type="button">
-          <span>🛠️ 待修正</span>
-          <span id="fixQueueBadge" class="badge">0</span>
-        </button>
-        <button id="btnImportCsv" class="tool-btn" type="button">📥 匯入 CSV</button>
-        <button id="btnExportBackup" class="tool-btn" type="button">⬇️ 匯出備份</button>
-        <button id="btnImportBackup" class="tool-btn" type="button">⬆️ 匯入備份</button>
-        <input id="importFileInput" type="file" accept="application/json,.json" class="hidden" />
-        <input id="importCsvInput" type="file" accept=".csv,text/csv" class="hidden" />
-      </section>
-
-      <!-- 5. 快速前往獨立單元清單頁 -->
-      <section class="units-entry-section">
+      <!-- 4. 快捷入口：選擇課程單元 & 待修正區 -->
+      <section class="home-quick-grid">
         <button id="btnGoUnits" class="units-entry-btn" type="button">
           <div class="units-entry-left">
             <strong>📚 選擇課程單元</strong>
             <span id="homeUnitsSummary" class="muted-text">共 40 個單元・5,861 字</span>
           </div>
           <span class="units-entry-arrow" aria-hidden="true">›</span>
+        </button>
+        <button id="btnOpenFixQueue" class="tool-btn tool-btn-fix" type="button">
+          <span>🛠️ 待修正區</span>
+          <span id="fixQueueBadge" class="badge">0</span>
         </button>
       </section>
     </main>
@@ -182,10 +173,10 @@
       <!-- 單字列表 -->
       <div id="unitWordList" class="unit-word-list"></div>
 
-      <!-- 底部固定「開始閃卡複習」大按鈕 -->
+      <!-- 底部固定「進入單字卡」大按鈕 -->
       <div class="unit-detail-dock">
         <button id="btnStartFlashcards" class="action-btn action-mastered" type="button">
-          🃏 開始閃卡複習
+          🃏 進入單字卡
         </button>
       </div>
     </main>
@@ -210,11 +201,10 @@
         <div id="studyProgressBar" class="study-progress-fill"></div>
       </div>
 
-      <!-- 獨立編輯與待修正操作列（與翻牌區完全分離，避免誤觸） -->
-      <div class="card-utility-bar">
-        <div id="cardStatusPills" class="status-pills"></div>
+      <!-- 獨立個人註記與待修正操作列（與翻牌區完全分離，避免誤觸） -->
+      <div class="card-utility-bar card-utility-right">
         <div class="utility-btns">
-          <button id="btnEditCard" class="util-btn" type="button">✏️ 編輯</button>
+          <button id="btnEditCard" class="util-btn" type="button">📝 註記</button>
           <button id="btnMoveToFix" class="util-btn util-btn-warn" type="button">🛠️ 移至待修正</button>
         </div>
       </div>
@@ -222,9 +212,12 @@
       <!-- 3D 翻轉閃卡舞台 -->
       <div id="cardStage" class="card-stage">
         <div id="flashcard" class="flashcard" role="button" tabindex="0" aria-label="點擊翻轉單字卡">
-          <!-- 正面：英文單字 + 詞性 + 獨立單字發音 -->
+          <!-- 正面：卡片內部狀態標籤（熟練度／星號）+ 英文單字 + 詞性 + 獨立單字發音 -->
           <div class="card-face card-front">
-            <div class="card-day-tag" id="frontDayTag">UNIT 01</div>
+            <div class="card-front-top">
+              <div class="card-day-tag" id="frontDayTag">UNIT 01</div>
+              <div id="cardStatusPills" class="status-pills"></div>
+            </div>
             <div class="front-main">
               <div id="frontWord" class="word-display">resume</div>
               <div id="frontPos" class="pos-badge">n.</div>
@@ -529,29 +522,31 @@
           <button class="icon-btn" type="button" data-close="editModal" aria-label="關閉編輯">✕</button>
         </div>
         <form id="editCardForm" class="modal-body">
-          <label class="field">
-            <span>英文單字／片語</span>
-            <input id="editWord" type="text" required />
-          </label>
-          <label class="field">
-            <span>詞性</span>
-            <input id="editPos" type="text" placeholder="例如 n., v., adj." />
-          </label>
-          <label class="field">
-            <span>中文解釋</span>
-            <textarea id="editMeaning" rows="2"></textarea>
-          </label>
-          <label class="field">
-            <span>英文例句</span>
-            <textarea id="editExampleEn" rows="2"></textarea>
-          </label>
-          <label class="field">
-            <span>例句中文翻譯</span>
-            <textarea id="editExampleZh" rows="2"></textarea>
-          </label>
+          <div id="editDictFields" class="edit-dict-fields">
+            <label class="field">
+              <span>英文單字／片語</span>
+              <input id="editWord" type="text" />
+            </label>
+            <label class="field">
+              <span>詞性</span>
+              <input id="editPos" type="text" placeholder="例如 n., v., adj." />
+            </label>
+            <label class="field">
+              <span>中文解釋</span>
+              <textarea id="editMeaning" rows="2"></textarea>
+            </label>
+            <label class="field">
+              <span>英文例句</span>
+              <textarea id="editExampleEn" rows="2"></textarea>
+            </label>
+            <label class="field">
+              <span>例句中文翻譯</span>
+              <textarea id="editExampleZh" rows="2"></textarea>
+            </label>
+          </div>
           <label class="field">
             <span>個人備註（筆記）</span>
-            <textarea id="editNote" rows="2" placeholder="記錄記憶口訣、易混淆字…"></textarea>
+            <textarea id="editNote" rows="3" placeholder="記錄記憶口訣、易混淆字提醒…"></textarea>
           </label>
           <div class="modal-footer">
             <button type="button" class="btn-secondary" data-close="editModal">取消</button>
@@ -711,30 +706,35 @@
             </div>
           </div>
 
-          <div class="setting-item">
+          <div class="setting-item setting-item-stack">
             <div>
-              <strong>一鍵分享備份</strong>
-              <p class="setting-desc">直接傳送到 LINE Keep 或 Google Drive</p>
+              <strong>資料備份與還原</strong>
+              <p class="setting-desc">手機可一鍵分享至 LINE / Drive，電腦自動下載 JSON 檔</p>
             </div>
-            <button id="btnShareBackup" type="button" class="util-btn">📤 分享備份</button>
+            <div class="backup-btn-row">
+              <button id="btnShareBackup" type="button" class="util-btn backup-primary-btn">💾 備份進度</button>
+              <button id="btnImportBackup" type="button" class="util-btn">📂 匯入還原</button>
+              <input id="importFileInput" type="file" accept="application/json,.json" class="hidden" />
+            </div>
           </div>
 
           <div class="setting-item">
             <div>
-              <strong>本機自動保護快照</strong>
-              <p class="setting-desc">系統定期自動寫入本機緊急快照，防止資料異常</p>
+              <strong>檢查 APP 更新</strong>
+              <p class="setting-desc">主動檢查 GitHub Pages 是否有新版本並更新</p>
             </div>
-            <button id="btnRestoreSnapshot" type="button" class="util-btn">♻️ 還原快照</button>
+            <button id="btnCheckAppUpdate" type="button" class="util-btn">🔄 檢查更新</button>
           </div>
 
-          <div class="setting-note">
-            上次手動備份：<span id="lastBackupText">從未備份</span>
+          <div class="setting-note setting-note-row">
+            <span>上次備份：<span id="lastBackupText">從未備份</span></span>
+            <button id="btnRestoreSnapshot" type="button" class="text-link-btn">還原自動快照</button>
           </div>
           <div class="setting-note">
             本機持久儲存保護：<span id="persistStatusText">檢查中…</span>
           </div>
           <div class="setting-note">
-            離線快取狀態：<span id="swStatusText">檢查中…</span>
+            APP 版本：<span id="appVersionText">v30</span>・快取：<span id="swStatusText">檢查中…</span>
           </div>
         </div>
       </div>
