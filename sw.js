@@ -5,7 +5,7 @@
  * 確保在 HTTPS 或 localhost 環境下，即使完全沒有網路也能開啟並使用。
  */
 
-const CACHE_NAME = "toeic-vocab-pass-v34";
+const CACHE_NAME = "toeic-vocab-pass-v35";
 
 const CORE_ASSETS = [
   "./",
@@ -75,6 +75,8 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // 絕不攔截或快取 sw.js 本身，避免「檢查更新」永遠讀到舊版快取
+  if (url.pathname.endsWith("/sw.js")) return;
 
   // Cache-First 策略：優先使用快取，沒有才走網路並寫入快取
   event.respondWith(

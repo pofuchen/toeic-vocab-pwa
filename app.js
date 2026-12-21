@@ -39,8 +39,8 @@ import { planCsvSmartMerge } from "./csv_import.js";
 
 const DEFAULT_DAILY_GOAL = 30;
 const UNDO_TIMEOUT_MS = 3000;
-const APP_CACHE_VERSION = "toeic-vocab-pass-v34";
-const APP_VERSION_LABEL = "v34";
+const APP_CACHE_VERSION = "toeic-vocab-pass-v35";
+const APP_VERSION_LABEL = "v35";
 
 function formatLevelLabel(level) {
   if (String(level) === "700") return "700以下";
@@ -2765,27 +2765,42 @@ async function buildBackupPayload() {
   });
 }
 
-async function handleExportBackup() {
-  const backup = await buildBackupPayload();
-  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+function triggerBackupDownload(jsonText, filename) {
+  const blob = new Blob([jsonText], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `toeic-vocab-backup-${getTodayKey()}.json`;
+  a.download = filename;
+  document.body.appendChild(a);
   a.click();
-  URL.revokeObjectURL(url);
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
   localStorage.setItem(LAST_BACKUP_KEY, String(Date.now()));
   if (state.view === "home") renderHome();
   else renderHomeExtras(computeGlobalStats().dueTotal);
+}
+
+async function handleExportBackup() {
+  const backup = await buildBackupPayload();
+  const filename = `toeic-vocab-backup-${getTodayKey()}.json`;
+  triggerBackupDownload(JSON.stringify(backup, null, 2), filename);
   showToast("已匯出 JSON 備份檔");
 }
 
-/** 一鍵透過系統分享面板傳送 JSON 備份檔至 LINE / Google Drive（不支援時自動降級為下載） */
+/** 一鍵透過系統分享面板傳送 JSON 備份檔至 LINE / Google Drive（失敗或不支援時自動改為下載） */
 async function handleShareBackup() {
+  let jsonText = "";
+  const filename = `toeic-vocab-backup-${getTodayKey()}.json`;
   try {
     const backup = await buildBackupPayload();
-    const filename = `toeic-vocab-backup-${getTodayKey()}.json`;
-    const file = new File([JSON.stringify(backup, null, 2)], filename, {
+    jsonText = JSON.stringify(backup, null, 2);
+  } catch (err) {
+    showToast(`建立備份資料失敗：${err.message}`);
+    return;
+  }
+
+  try {
+    const file = new File([jsonText], filename, {
       type: "application/json",
     });
 
@@ -2798,13 +2813,18 @@ async function handleShareBackup() {
       localStorage.setItem(LAST_BACKUP_KEY, String(Date.now()));
       renderHomeExtras(computeGlobalStats().dueTotal);
       showToast("已透過系統分享傳送備份檔");
-    } else {
-      await handleExportBackup();
-      showToast("此瀏覽器不支援直接分享檔案，已改為下載備份檔");
+      return;
     }
   } catch (err) {
     if (err && err.name === "AbortError") return;
-    showToast(`分享備份失敗：${err.message}`);
+    // Android / 三星 Chrome 針對 .json 檔或非同步後呼叫 share 可能回傳 NotAllowedError (Permission denied)，直接降級為下載
+  }
+
+  try {
+    triggerBackupDownload(jsonText, filename);
+    showToast("已自動下載 JSON 備份檔至裝置");
+  } catch (err) {
+    showToast(`下載備份檔失敗：${err.message}`);
   }
 }
 
@@ -2900,6 +2920,39 @@ async function checkForAppUpdate() {
   }
 
   try {
+    // 1. 先透過瀏覽器原生 Service Worker 機制檢查更新（不受舊版 SW fetch 快取干擾）
+    let reg = null;
+    if ("serviceWorker" in navigator) {
+      reg = await navigator.serviceWorker.getRegistration();
+      if (reg) {
+        await reg.update();
+      }
+    }
+
+    // 若已偵測到正在安裝或等待接管的新版 SW，等待完成後重整
+    const pendingSw = reg && (reg.installing || reg.waiting);
+    if (pendingSw) {
+      showToast("🔄 發現新版本，正在下載最新快取…");
+      await new Promise((resolve) => {
+        if (pendingSw.state === "activated") {
+          resolve();
+          return;
+        }
+        const timer = setTimeout(resolve, 15000);
+        const done = () => {
+          clearTimeout(timer);
+          resolve();
+        };
+        pendingSw.addEventListener("statechange", () => {
+          if (pendingSw.state === "activated" || pendingSw.state === "redundant") done();
+        });
+        navigator.serviceWorker.addEventListener("controllerchange", done, { once: true });
+      });
+      window.location.reload();
+      return;
+    }
+
+    // 2. 再比對遠端 sw.js 版本號（sw.js 已排除於快取攔截外）
     const res = await fetch(`./sw.js?t=${Date.now()}`, { cache: "no-store" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const swText = await res.text();
@@ -2913,13 +2966,9 @@ async function checkForAppUpdate() {
     }
 
     showToast(`🔄 發現新版本（${remoteShort}），正在更新快取…`);
-    if ("serviceWorker" in navigator) {
-      const reg = await navigator.serviceWorker.getRegistration();
-      if (reg) {
-        await reg.update();
-        // 等待新 Service Worker 完成安裝與接管
-        await new Promise((resolve) => setTimeout(resolve, 1200));
-      }
+    if (reg) {
+      await reg.update();
+      await new Promise((resolve) => setTimeout(resolve, 1500));
     }
     window.location.reload();
   } catch (err) {
@@ -3379,7 +3428,7 @@ async function registerServiceWorker() {
       }
     });
     reg.update().catch(() => {});
-    const totalDays = state.indexData?.days?.length || 40;
+    const totalDays = state.indexData?.days?.length || 64;
     el.swStatusText.textContent = reg.active
       ? "已就緒（離線快取啟用中）"
       : `正在背景快取 ${totalDays} 個單元資料…`;
