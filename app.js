@@ -12,6 +12,7 @@ import {
   getMeta,
   getTodayKey,
   importBackup,
+  migrateCardStatesTo13Categories,
   normalizeCardId,
   putCardState,
   putCustomCardsBulk,
@@ -38,8 +39,14 @@ import { planCsvSmartMerge } from "./csv_import.js";
 
 const DEFAULT_DAILY_GOAL = 30;
 const UNDO_TIMEOUT_MS = 3000;
-const APP_CACHE_VERSION = "toeic-vocab-pass-v31";
-const APP_VERSION_LABEL = "v31";
+const APP_CACHE_VERSION = "toeic-vocab-pass-v34";
+const APP_VERSION_LABEL = "v34";
+
+function formatLevelLabel(level) {
+  if (String(level) === "700") return "700以下";
+  if (String(level) === "900") return "900+";
+  return "800";
+}
 const DAY_PAGE_SIZE = 10;
 const DAY_PAGE_KEY = "toeic_pref_day_page";
 const LAST_BACKUP_KEY = "toeic_last_backup_at";
@@ -92,15 +99,32 @@ const DAY_META = {
   "40": { title: "補充單字", subtitle: "情境分類" },
 };
 
-/** 依 dayKey / day 標籤取得介面顯示資訊（DAY 編號、主題、副標題） */
+/** 依 unitKey / code 取得介面顯示資訊（優先從 data/index.json 的 13 大分類中繼資料讀取） */
 function getDayMetaInfo(dayKeyOrLabel) {
   const raw = String(dayKeyOrLabel || "").trim();
+  if (state.indexData && Array.isArray(state.indexData.days)) {
+    const found = state.indexData.days.find(
+      (d) => d.key === raw || d.code === raw || d.day === raw
+    );
+    if (found && found.title) {
+      const code = found.code || found.day || raw;
+      return {
+        code,
+        titleOnly: found.title,
+        mainTitle: `${code}｜${found.title}`,
+        subtitle: found.subtitle || "",
+        fullText: found.subtitle
+          ? `${code}｜${found.title}（${found.subtitle}）`
+          : `${code}｜${found.title}`,
+      };
+    }
+  }
   const match = raw.match(/(\d+)/);
   if (!match) {
     return { code: raw, titleOnly: "", mainTitle: raw, subtitle: "", fullText: raw };
   }
   const num = match[1].padStart(2, "0");
-  const code = `UNIT ${num}`;
+  const code = `UNIT ${parseInt(num, 10)}`;
   const meta = DAY_META[num];
   if (!meta) {
     return { code, titleOnly: "", mainTitle: code, subtitle: "", fullText: code };
@@ -129,11 +153,12 @@ const PREF_KEYS = {
   undoSec: "toeic_pref_undo_sec",
 };
 
+// 頂部狀態列與系統導覽列背景色：跟隨目前配色主題與深淺色模式的底色無縫融合
 const PALETTE_THEME_COLORS = {
-  classic: { dark: "#facc15", light: "#facc15" },
-  tech: { dark: "#38bdf8", light: "#0ea5e9" },
-  forest: { dark: "#4ade80", light: "#16a34a" },
-  contrast: { dark: "#ff5a1f", light: "#e02424" },
+  classic: { dark: "#0f1013", light: "#f6f4ec" },
+  tech: { dark: "#08101e", light: "#eef5fc" },
+  forest: { dark: "#0c1611", light: "#f3f3ea" },
+  contrast: { dark: "#000000", light: "#ffffff" },
 };
 
 /** 應用程式執行期狀態 */
@@ -174,7 +199,9 @@ const state = {
   studyMode: "day",          // 'day' | 'starred' | 'mastered'
   currentDayKey: null,
   filterMode: "all",         // 'all' | 'unmastered' | 'starred'
+  studyLevelFilter: "all",   // 'all' | '700' | '800' | '900'
   unitDetailSort: "order",   // 'order' | 'az' | 'za' | 'unmastered' | 'starred'
+  unitDetailLevel: "all",    // 'all' | '700' | '800' | '900'
   unitDetailHideMeaning: false,
   deck: [],                  // 當前顯示的合併後卡片清單
   currentIndex: 0,
@@ -193,6 +220,7 @@ const state = {
   quiz: {
     dayKey: null,
     scope: "all",            // 'all' | 'starred' | 'unfamiliar'
+    level: "all",            // 'all' | '700' | '800' | '900'
     quizType: "cloze",       // 'cloze' | 'zh2en' | 'en2zh' | 'dictation'
     questions: [],
     currentIndex: 0,
@@ -236,6 +264,7 @@ const el = {
   unitDetailSub: document.getElementById("unitDetailSub"),
   unitDetailCount: document.getElementById("unitDetailCount"),
   unitDetailToolbar: document.getElementById("unitDetailToolbar"),
+  unitLevelFilterBar: document.getElementById("unitLevelFilterBar"),
   btnToggleListMeaning: document.getElementById("btnToggleListMeaning"),
   unitWordList: document.getElementById("unitWordList"),
   btnStartFlashcards: document.getElementById("btnStartFlashcards"),
@@ -284,6 +313,7 @@ const el = {
   studyCounter: document.getElementById("studyCounter"),
   studyProgressBar: document.getElementById("studyProgressBar"),
   btnAutoPlay: document.getElementById("btnAutoPlay"),
+  btnLevelFilter: document.getElementById("btnLevelFilter"),
   btnFilterMode: document.getElementById("btnFilterMode"),
   btnAccentToggle: document.getElementById("btnAccentToggle"),
   cardStatusPills: document.getElementById("cardStatusPills"),
@@ -349,6 +379,7 @@ const el = {
   btnQuizBackUnit: document.getElementById("btnQuizBackUnit"),
   quizSetupPanel: document.getElementById("quizSetupPanel"),
   quizScopeGroup: document.getElementById("quizScopeGroup"),
+  quizLevelGroup: document.getElementById("quizLevelGroup"),
   quizTypeGroup: document.getElementById("quizTypeGroup"),
   quizEligibilityNotice: document.getElementById("quizEligibilityNotice"),
   btnStartQuiz: document.getElementById("btnStartQuiz"),
@@ -1189,7 +1220,8 @@ function renderHome() {
     const wordHint = state.lastSession.word ? `・上次停在「${state.lastSession.word}」` : "";
     el.resumeSubtext.textContent = `${info.fullText}${wordHint}`;
   } else {
-    const firstInfo = getDayMetaInfo("01");
+    const firstKey = state.indexData?.days?.[0]?.key || "unit01_01";
+    const firstInfo = getDayMetaInfo(firstKey);
     el.resumeSubtext.textContent = `從 ${firstInfo.fullText} 開始學習`;
   }
 
@@ -1568,11 +1600,17 @@ function renderUnitDetail() {
   el.unitDetailToolbar.querySelectorAll("[data-unit-sort]").forEach((btn) => {
     btn.classList.toggle("active", btn.getAttribute("data-unit-sort") === state.unitDetailSort);
   });
+  el.unitLevelFilterBar.querySelectorAll("[data-unit-level]").forEach((btn) => {
+    btn.classList.toggle("active", btn.getAttribute("data-unit-level") === state.unitDetailLevel);
+  });
   el.btnToggleListMeaning.classList.toggle("active", state.unitDetailHideMeaning);
   el.btnToggleListMeaning.textContent = state.unitDetailHideMeaning ? "👁️ 顯示中文" : "👁️ 隱藏中文";
 
-  // 依目前選項過濾與排序
+  // 依目前選項過濾（難度 + 狀態）與排序
   let list = [...mergedAll];
+  if (state.unitDetailLevel !== "all") {
+    list = list.filter((c) => String(c.level || "800") === state.unitDetailLevel);
+  }
   if (state.unitDetailSort === "unmastered") {
     list = list.filter((c) => !c.mastered);
   } else if (state.unitDetailSort === "starred") {
@@ -1593,13 +1631,14 @@ function renderUnitDetail() {
     const prof = Math.max(0, Math.min(3, Number(card.proficiency ?? (card.mastered ? 3 : 0))));
     const dotClass = card.mastered || prof >= 3 ? "is-mastered" : prof > 0 ? "is-learning" : "";
 
+    const lv = String(card.level || "800");
     const row = document.createElement("div");
     row.className = "unit-word-row";
     row.innerHTML = `
       <div class="unit-word-left">
         <span class="word-status-dot ${dotClass}" title="熟練度 ${prof}/3"></span>
         <div class="unit-word-text">
-          <div class="unit-word-main">${escapeHtml(card.word)}${card.pos ? `<span class="unit-word-pos">${escapeHtml(card.pos)}</span>` : ""}</div>
+          <div class="unit-word-main">${escapeHtml(card.word)}${card.pos ? `<span class="unit-word-pos">${escapeHtml(card.pos)}</span>` : ""}<span class="level-badge lv-${lv}">${formatLevelLabel(lv)}</span></div>
           ${state.unitDetailHideMeaning ? "" : `<div class="unit-word-meaning">${escapeHtml(card.meaning_zh || "")}</div>`}
         </div>
       </div>
@@ -1706,6 +1745,9 @@ async function openSpecialDeck(mode) {
 function rebuildStudyDeck(rawCards, targetCardId = null) {
   let mergedList = rawCards.map(mergeCard);
 
+  if (!targetCardId && state.studyLevelFilter !== "all") {
+    mergedList = mergedList.filter((c) => String(c.level || "800") === state.studyLevelFilter);
+  }
   if (state.filterMode === "unmastered") {
     mergedList = mergedList.filter((c) => !c.mastered);
   } else if (state.filterMode === "starred") {
@@ -1728,8 +1770,11 @@ function rebuildStudyDeck(rawCards, targetCardId = null) {
    ========================================================= */
 function renderCurrentCard() {
   const filterLabels = { all: "全部", unmastered: "未熟記", starred: "星號" };
+  const levelLabels = { all: "全難度", 700: "700以下", 800: "800", 900: "900+" };
   el.btnFilterMode.textContent = filterLabels[state.filterMode] || "全部";
   el.btnFilterMode.classList.toggle("hidden", state.studyMode !== "day");
+  el.btnLevelFilter.textContent = levelLabels[state.studyLevelFilter] || "全難度";
+  el.btnLevelFilter.classList.toggle("hidden", state.studyMode !== "day");
 
   if (state.studyMode === "day") {
     const info = getDayMetaInfo(state.currentDayKey);
@@ -1800,12 +1845,14 @@ function renderCurrentCard() {
   el.studyCounter.textContent = `${state.currentIndex + 1} / ${total}`;
   el.studyProgressBar.style.width = `${Math.round(((state.currentIndex + 1) / total) * 100)}%`;
 
-  // 狀態標籤（含 3 顆熟練度進度小點，3/3 轉綠）
+  // 狀態標籤（含分數難度徽章 + 3 顆熟練度進度小點，3/3 轉綠）
+  const lv = String(card.level || "800");
   const prof = Math.max(0, Math.min(3, Number(card.proficiency ?? (card.mastered ? 3 : 0))));
   const dotsHtml = [1, 2, 3]
     .map((n) => `<span class="prof-dot${n <= prof ? " filled" : ""}"></span>`)
     .join("");
   const pills = [
+    `<span class="pill pill-level lv-${lv}">${formatLevelLabel(lv)}</span>`,
     `<span class="pill pill-proficiency${prof >= 3 ? " is-max" : ""}" title="熟練度 ${prof} / 3">熟練<span class="prof-dots">${dotsHtml}</span></span>`,
   ];
   if (card.mastered) pills.push(`<span class="pill pill-mastered">✓ 已熟記</span>`);
@@ -2284,6 +2331,7 @@ async function openUnitQuiz(dayKey) {
   state.quiz = {
     dayKey,
     scope: "all",
+    level: "all",
     quizType: "cloze",
     questions: [],
     currentIndex: 0,
@@ -2311,13 +2359,16 @@ function syncQuizSetupUI() {
   el.quizScopeGroup.querySelectorAll("[data-quiz-scope]").forEach((btn) => {
     btn.classList.toggle("active", btn.getAttribute("data-quiz-scope") === state.quiz.scope);
   });
+  el.quizLevelGroup.querySelectorAll("[data-quiz-level]").forEach((btn) => {
+    btn.classList.toggle("active", btn.getAttribute("data-quiz-level") === state.quiz.level);
+  });
   el.quizTypeGroup.querySelectorAll("[data-quiz-type]").forEach((btn) => {
     btn.classList.toggle("active", btn.getAttribute("data-quiz-type") === state.quiz.quizType);
   });
 
   const rawUnit = state.dayCache.get(state.quiz.dayKey) || [];
   const mergedUnit = rawUnit.map(mergeCard);
-  const eligible = filterCardsByScope(mergedUnit, state.quiz.scope);
+  const eligible = filterCardsByScope(mergedUnit, state.quiz.scope, state.quiz.level);
 
   // 聽音拼字依賴瀏覽器語音合成：不支援時停用該題型，避免出現無聲題目
   const speechOk = "speechSynthesis" in window;
@@ -2366,6 +2417,7 @@ async function startUnitQuiz() {
     unitCards,
     allCards,
     scope: state.quiz.scope,
+    level: state.quiz.level,
     quizType: state.quiz.quizType,
     maxCount: MAX_QUIZ_COUNT,
   });
@@ -3060,12 +3112,22 @@ function bindEvents() {
       renderUnitDetail();
     }
   });
+  el.unitLevelFilterBar.addEventListener("click", (e) => {
+    const lvBtn = e.target.closest("[data-unit-level]");
+    if (lvBtn) {
+      state.unitDetailLevel = lvBtn.getAttribute("data-unit-level");
+      renderUnitDetail();
+    }
+  });
   el.btnToggleListMeaning.addEventListener("click", () => {
     state.unitDetailHideMeaning = !state.unitDetailHideMeaning;
     renderUnitDetail();
   });
   el.btnStartFlashcards.addEventListener("click", () => {
-    if (state.currentDayKey) openDayStudy(state.currentDayKey);
+    if (state.currentDayKey) {
+      state.studyLevelFilter = state.unitDetailLevel;
+      openDayStudy(state.currentDayKey);
+    }
   });
 
   // 首頁新功能：今日複習、備份提醒、首次引導、Undo 秒數、只重測錯題、Toast 點擊關閉
@@ -3146,6 +3208,12 @@ function bindEvents() {
     const btn = e.target.closest("[data-quiz-scope]");
     if (!btn) return;
     state.quiz.scope = btn.getAttribute("data-quiz-scope");
+    syncQuizSetupUI();
+  });
+  el.quizLevelGroup.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-quiz-level]");
+    if (!btn) return;
+    state.quiz.level = btn.getAttribute("data-quiz-level");
     syncQuizSetupUI();
   });
   el.quizTypeGroup.addEventListener("click", (e) => {
@@ -3230,6 +3298,15 @@ function bindEvents() {
   // 獨立口音與篩選切換
   el.btnAccentToggle.addEventListener("click", () => {
     setPreference("accent", state.accent === "en-US" ? "en-GB" : "en-US");
+  });
+  el.btnLevelFilter.addEventListener("click", async () => {
+    if (state.studyMode !== "day") return;
+    if (state.autoPlayActive) stopAutoPlay();
+    const order = ["all", "700", "800", "900"];
+    state.studyLevelFilter = order[(order.indexOf(state.studyLevelFilter) + 1) % order.length];
+    const rawCards = await loadDayCards(state.currentDayKey);
+    rebuildStudyDeck(rawCards);
+    renderCurrentCard();
   });
   el.btnFilterMode.addEventListener("click", async () => {
     if (state.studyMode !== "day") return;
@@ -3343,6 +3420,23 @@ async function init() {
       // 忽略
     }
     await Promise.all([loadIndexData(), reloadRuntimeState()]);
+    // 若本機仍有舊 40 單元的 IndexedDB 學習進度，自動無痛遷移至新 13 大分類子單元 ID
+    if (state.cardStates.size > 0 && !(await getMeta("migratedTo13Cats"))) {
+      try {
+        const migRes = await fetch("./data/id_migration.json");
+        if (migRes.ok) {
+          const migMap = await migRes.json();
+          const moved = await migrateCardStatesTo13Categories(migMap);
+          await setMeta("migratedTo13Cats", true);
+          if (moved > 0) {
+            await reloadRuntimeState();
+            showToast(`已自動將 ${moved} 筆舊學習進度無痛遷移至 13 大新分類`);
+          }
+        }
+      } catch {
+        // 離線或讀取失敗時略過，下次連線再自動補遷移
+      }
+    }
     // 確保靜態索引與 IndexedDB customCards 在首次載入時即完成合併
     syncIndexWithCustomCards();
     renderHome();

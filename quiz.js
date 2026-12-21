@@ -82,15 +82,19 @@ export function makeClozeSentence(exampleEn, targetWord) {
   return null;
 }
 
-/** 依出題範圍篩選符合條件的卡片 */
-export function filterCardsByScope(unitCards, scope) {
+/** 依出題範圍與難度區間篩選符合條件的卡片 */
+export function filterCardsByScope(unitCards, scope, level = "all") {
+  let list = [...unitCards];
+  if (level && level !== "all") {
+    list = list.filter((c) => String(c.level || "800") === String(level));
+  }
   if (scope === "starred") {
-    return unitCards.filter((c) => c.starred);
+    return list.filter((c) => c.starred);
   }
   if (scope === "unfamiliar") {
-    return unitCards.filter((c) => (c.proficiency ?? (c.mastered ? 3 : 0)) < 3);
+    return list.filter((c) => (c.proficiency ?? (c.mastered ? 3 : 0)) < 3);
   }
-  return [...unitCards];
+  return list;
 }
 
 /**
@@ -132,10 +136,11 @@ export function buildQuizSession({
   unitCards,
   allCards = [],
   scope = "all",
+  level = "all",
   quizType = "cloze",
   maxCount = MAX_QUIZ_COUNT,
 }) {
-  const eligible = filterCardsByScope(unitCards, scope);
+  const eligible = filterCardsByScope(unitCards, scope, level);
   const picked = shuffleArray(eligible).slice(0, Math.min(maxCount, eligible.length));
 
   const questions = picked.map((card, idx) => {

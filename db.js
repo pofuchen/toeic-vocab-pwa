@@ -30,14 +30,15 @@ export function getTodayKey(offsetDays = 0) {
   return `${y}-${m}-${d}`;
 }
 
-/** 將舊版 DayXX::word（不分大小寫）無痛正規化為 UnitXX::word */
+/** 將舊版 DayXX::word 或新版 UnitXX-Y::word 正規化 */
 export function normalizeCardId(rawId) {
   const str = String(rawId || "").trim();
   if (!str) return "";
-  const match = str.match(/^(?:day|unit)\s*0*(\d+)::(.*)$/i);
+  const match = str.match(/^(?:day|unit)\s*0*(\d+)(?:-(\d+))?::(.*)$/i);
   if (match) {
     const num = String(parseInt(match[1], 10)).padStart(2, "0");
-    return `Unit${num}::${match[2].trim().toLowerCase()}`;
+    const sub = match[2] ? `-${parseInt(match[2], 10)}` : "";
+    return `Unit${num}${sub}::${match[3].trim().toLowerCase()}`;
   }
   return str;
 }
@@ -302,6 +303,72 @@ export async function recordCardSeenToday(cardId) {
 export async function getMeta(key) {
   const rec = await withStore(STORE_META, "readonly", (s) => s.get(key));
   return rec ? rec.value : null;
+}
+
+/** 依 id_migration.json 對照表，將舊 40 單元學習進度無痛遷移至新 13 大分類子單元 ID */
+export async function migrateCardStatesTo13Categories(migrationMap) {
+  if (!migrationMap || typeof migrationMap !== "object") return 0;
+  const db = await openDB();
+  let migratedCount = 0;
+
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([STORE_CARDS, STORE_DAILY, STORE_META], "readwrite");
+    const cardStore = tx.objectStore(STORE_CARDS);
+    const dailyStore = tx.objectStore(STORE_DAILY);
+    const metaStore = tx.objectStore(STORE_META);
+
+    cardStore.getAll().onsuccess = (ev) => {
+      const allCards = ev.target.result || [];
+      for (const rec of allCards) {
+        if (!rec || !rec.id) continue;
+        const target = migrationMap[rec.id];
+        if (target && target.id && target.id !== rec.id) {
+          cardStore.delete(rec.id);
+          cardStore.put(
+            ensureCardStateDefaults({
+              ...rec,
+              id: target.id,
+              dayKey: target.dayKey,
+              day: target.day,
+            })
+          );
+          migratedCount += 1;
+        }
+      }
+    };
+
+    dailyStore.getAll().onsuccess = (ev) => {
+      const allDaily = ev.target.result || [];
+      for (const rec of allDaily) {
+        if (!rec || !Array.isArray(rec.seenIds)) continue;
+        const nextSeen = Array.from(
+          new Set(rec.seenIds.map((id) => migrationMap[id]?.id || id))
+        );
+        dailyStore.put({ ...rec, seenIds: nextSeen });
+      }
+    };
+
+    metaStore.get("lastSession").onsuccess = (ev) => {
+      const rec = ev.target.result;
+      if (rec && rec.value && rec.value.cardId) {
+        const target = migrationMap[rec.value.cardId];
+        if (target) {
+          metaStore.put({
+            key: "lastSession",
+            value: {
+              ...rec.value,
+              cardId: target.id,
+              dayKey: target.dayKey,
+              title: target.day,
+            },
+          });
+        }
+      }
+    };
+
+    tx.oncomplete = () => resolve(migratedCount);
+    tx.onerror = () => reject(tx.error);
+  });
 }
 
 /** 寫入 meta 設定 */

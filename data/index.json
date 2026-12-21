@@ -1,248 +1,648 @@
 {
   "app": "多益單字通",
-  "version": 1,
-  "totalWords": 5861,
-  "generatedAt": "2026-12-17T23:32:24.188854+00:00",
+  "version": 2,
+  "totalWords": 5718,
+  "generatedAt": "2026-12-21T14:16:43.077661+00:00",
   "days": [
     {
-      "key": "day01",
-      "day": "Day01",
-      "file": "data/day01.json",
-      "count": 186
+      "key": "unit01_01",
+      "day": "UNIT 1-1",
+      "code": "UNIT 1-1",
+      "categoryId": 1,
+      "title": "一般商業",
+      "subtitle": "General Business",
+      "file": "data/unit01_01.json",
+      "count": 100
     },
     {
-      "key": "day02",
-      "day": "Day02",
-      "file": "data/day02.json",
-      "count": 124
+      "key": "unit01_02",
+      "day": "UNIT 1-2",
+      "code": "UNIT 1-2",
+      "categoryId": 1,
+      "title": "一般商業",
+      "subtitle": "General Business",
+      "file": "data/unit01_02.json",
+      "count": 100
     },
     {
-      "key": "day03",
-      "day": "Day03",
-      "file": "data/day03.json",
-      "count": 131
+      "key": "unit01_03",
+      "day": "UNIT 1-3",
+      "code": "UNIT 1-3",
+      "categoryId": 1,
+      "title": "一般商業",
+      "subtitle": "General Business",
+      "file": "data/unit01_03.json",
+      "count": 100
     },
     {
-      "key": "day04",
-      "day": "Day04",
-      "file": "data/day04.json",
-      "count": 191
+      "key": "unit01_04",
+      "day": "UNIT 1-4",
+      "code": "UNIT 1-4",
+      "categoryId": 1,
+      "title": "一般商業",
+      "subtitle": "General Business",
+      "file": "data/unit01_04.json",
+      "count": 100
     },
     {
-      "key": "day05",
-      "day": "Day05",
-      "file": "data/day05.json",
-      "count": 188
+      "key": "unit01_05",
+      "day": "UNIT 1-5",
+      "code": "UNIT 1-5",
+      "categoryId": 1,
+      "title": "一般商業",
+      "subtitle": "General Business",
+      "file": "data/unit01_05.json",
+      "count": 100
     },
     {
-      "key": "day06",
-      "day": "Day06",
-      "file": "data/day06.json",
-      "count": 190
+      "key": "unit01_06",
+      "day": "UNIT 1-6",
+      "code": "UNIT 1-6",
+      "categoryId": 1,
+      "title": "一般商業",
+      "subtitle": "General Business",
+      "file": "data/unit01_06.json",
+      "count": 100
     },
     {
-      "key": "day07",
-      "day": "Day07",
-      "file": "data/day07.json",
-      "count": 166
+      "key": "unit01_07",
+      "day": "UNIT 1-7",
+      "code": "UNIT 1-7",
+      "categoryId": 1,
+      "title": "一般商業",
+      "subtitle": "General Business",
+      "file": "data/unit01_07.json",
+      "count": 100
     },
     {
-      "key": "day08",
-      "day": "Day08",
-      "file": "data/day08.json",
-      "count": 167
+      "key": "unit01_08",
+      "day": "UNIT 1-8",
+      "code": "UNIT 1-8",
+      "categoryId": 1,
+      "title": "一般商業",
+      "subtitle": "General Business",
+      "file": "data/unit01_08.json",
+      "count": 100
     },
     {
-      "key": "day09",
-      "day": "Day09",
-      "file": "data/day09.json",
-      "count": 168
+      "key": "unit01_09",
+      "day": "UNIT 1-9",
+      "code": "UNIT 1-9",
+      "categoryId": 1,
+      "title": "一般商業",
+      "subtitle": "General Business",
+      "file": "data/unit01_09.json",
+      "count": 100
     },
     {
-      "key": "day10",
-      "day": "Day10",
-      "file": "data/day10.json",
-      "count": 161
+      "key": "unit01_10",
+      "day": "UNIT 1-10",
+      "code": "UNIT 1-10",
+      "categoryId": 1,
+      "title": "一般商業",
+      "subtitle": "General Business",
+      "file": "data/unit01_10.json",
+      "count": 100
     },
     {
-      "key": "day11",
-      "day": "Day11",
-      "file": "data/day11.json",
-      "count": 172
+      "key": "unit01_11",
+      "day": "UNIT 1-11",
+      "code": "UNIT 1-11",
+      "categoryId": 1,
+      "title": "一般商業",
+      "subtitle": "General Business",
+      "file": "data/unit01_11.json",
+      "count": 100
     },
     {
-      "key": "day12",
-      "day": "Day12",
-      "file": "data/day12.json",
-      "count": 168
+      "key": "unit01_12",
+      "day": "UNIT 1-12",
+      "code": "UNIT 1-12",
+      "categoryId": 1,
+      "title": "一般商業",
+      "subtitle": "General Business",
+      "file": "data/unit01_12.json",
+      "count": 100
     },
     {
-      "key": "day13",
-      "day": "Day13",
-      "file": "data/day13.json",
-      "count": 177
+      "key": "unit01_13",
+      "day": "UNIT 1-13",
+      "code": "UNIT 1-13",
+      "categoryId": 1,
+      "title": "一般商業",
+      "subtitle": "General Business",
+      "file": "data/unit01_13.json",
+      "count": 100
     },
     {
-      "key": "day14",
-      "day": "Day14",
-      "file": "data/day14.json",
-      "count": 170
+      "key": "unit01_14",
+      "day": "UNIT 1-14",
+      "code": "UNIT 1-14",
+      "categoryId": 1,
+      "title": "一般商業",
+      "subtitle": "General Business",
+      "file": "data/unit01_14.json",
+      "count": 100
     },
     {
-      "key": "day15",
-      "day": "Day15",
-      "file": "data/day15.json",
-      "count": 170
+      "key": "unit01_15",
+      "day": "UNIT 1-15",
+      "code": "UNIT 1-15",
+      "categoryId": 1,
+      "title": "一般商業",
+      "subtitle": "General Business",
+      "file": "data/unit01_15.json",
+      "count": 100
     },
     {
-      "key": "day16",
-      "day": "Day16",
-      "file": "data/day16.json",
-      "count": 170
+      "key": "unit01_16",
+      "day": "UNIT 1-16",
+      "code": "UNIT 1-16",
+      "categoryId": 1,
+      "title": "一般商業",
+      "subtitle": "General Business",
+      "file": "data/unit01_16.json",
+      "count": 100
     },
     {
-      "key": "day17",
-      "day": "Day17",
-      "file": "data/day17.json",
-      "count": 171
+      "key": "unit01_17",
+      "day": "UNIT 1-17",
+      "code": "UNIT 1-17",
+      "categoryId": 1,
+      "title": "一般商業",
+      "subtitle": "General Business",
+      "file": "data/unit01_17.json",
+      "count": 99
     },
     {
-      "key": "day18",
-      "day": "Day18",
-      "file": "data/day18.json",
-      "count": 171
+      "key": "unit01_18",
+      "day": "UNIT 1-18",
+      "code": "UNIT 1-18",
+      "categoryId": 1,
+      "title": "一般商業",
+      "subtitle": "General Business",
+      "file": "data/unit01_18.json",
+      "count": 99
     },
     {
-      "key": "day19",
-      "day": "Day19",
-      "file": "data/day19.json",
-      "count": 181
+      "key": "unit01_19",
+      "day": "UNIT 1-19",
+      "code": "UNIT 1-19",
+      "categoryId": 1,
+      "title": "一般商業",
+      "subtitle": "General Business",
+      "file": "data/unit01_19.json",
+      "count": 99
     },
     {
-      "key": "day20",
-      "day": "Day20",
-      "file": "data/day20.json",
-      "count": 172
+      "key": "unit01_20",
+      "day": "UNIT 1-20",
+      "code": "UNIT 1-20",
+      "categoryId": 1,
+      "title": "一般商業",
+      "subtitle": "General Business",
+      "file": "data/unit01_20.json",
+      "count": 99
     },
     {
-      "key": "day21",
-      "day": "Day21",
-      "file": "data/day21.json",
-      "count": 173
+      "key": "unit02",
+      "day": "UNIT 2",
+      "code": "UNIT 2",
+      "categoryId": 2,
+      "title": "企業發展",
+      "subtitle": "Corporate Development",
+      "file": "data/unit02.json",
+      "count": 85
     },
     {
-      "key": "day22",
-      "day": "Day22",
-      "file": "data/day22.json",
-      "count": 176
+      "key": "unit03_01",
+      "day": "UNIT 3-1",
+      "code": "UNIT 3-1",
+      "categoryId": 3,
+      "title": "辦公室",
+      "subtitle": "Offices",
+      "file": "data/unit03_01.json",
+      "count": 91
     },
     {
-      "key": "day23",
-      "day": "Day23",
-      "file": "data/day23.json",
-      "count": 166
+      "key": "unit03_02",
+      "day": "UNIT 3-2",
+      "code": "UNIT 3-2",
+      "categoryId": 3,
+      "title": "辦公室",
+      "subtitle": "Offices",
+      "file": "data/unit03_02.json",
+      "count": 91
     },
     {
-      "key": "day24",
-      "day": "Day24",
-      "file": "data/day24.json",
-      "count": 173
+      "key": "unit03_03",
+      "day": "UNIT 3-3",
+      "code": "UNIT 3-3",
+      "categoryId": 3,
+      "title": "辦公室",
+      "subtitle": "Offices",
+      "file": "data/unit03_03.json",
+      "count": 90
     },
     {
-      "key": "day25",
-      "day": "Day25",
-      "file": "data/day25.json",
-      "count": 176
+      "key": "unit03_04",
+      "day": "UNIT 3-4",
+      "code": "UNIT 3-4",
+      "categoryId": 3,
+      "title": "辦公室",
+      "subtitle": "Offices",
+      "file": "data/unit03_04.json",
+      "count": 90
     },
     {
-      "key": "day26",
-      "day": "Day26",
-      "file": "data/day26.json",
-      "count": 172
+      "key": "unit03_05",
+      "day": "UNIT 3-5",
+      "code": "UNIT 3-5",
+      "categoryId": 3,
+      "title": "辦公室",
+      "subtitle": "Offices",
+      "file": "data/unit03_05.json",
+      "count": 90
     },
     {
-      "key": "day27",
-      "day": "Day27",
-      "file": "data/day27.json",
-      "count": 159
+      "key": "unit03_06",
+      "day": "UNIT 3-6",
+      "code": "UNIT 3-6",
+      "categoryId": 3,
+      "title": "辦公室",
+      "subtitle": "Offices",
+      "file": "data/unit03_06.json",
+      "count": 90
     },
     {
-      "key": "day28",
-      "day": "Day28",
-      "file": "data/day28.json",
-      "count": 167
+      "key": "unit03_07",
+      "day": "UNIT 3-7",
+      "code": "UNIT 3-7",
+      "categoryId": 3,
+      "title": "辦公室",
+      "subtitle": "Offices",
+      "file": "data/unit03_07.json",
+      "count": 90
     },
     {
-      "key": "day29",
-      "day": "Day29",
-      "file": "data/day29.json",
-      "count": 175
+      "key": "unit03_08",
+      "day": "UNIT 3-8",
+      "code": "UNIT 3-8",
+      "categoryId": 3,
+      "title": "辦公室",
+      "subtitle": "Offices",
+      "file": "data/unit03_08.json",
+      "count": 90
     },
     {
-      "key": "day30",
-      "day": "Day30",
-      "file": "data/day30.json",
-      "count": 168
+      "key": "unit04_01",
+      "day": "UNIT 4-1",
+      "code": "UNIT 4-1",
+      "categoryId": 4,
+      "title": "人事",
+      "subtitle": "Personnel",
+      "file": "data/unit04_01.json",
+      "count": 88
     },
     {
-      "key": "day31",
-      "day": "Day31",
-      "file": "data/day31.json",
-      "count": 107
+      "key": "unit04_02",
+      "day": "UNIT 4-2",
+      "code": "UNIT 4-2",
+      "categoryId": 4,
+      "title": "人事",
+      "subtitle": "Personnel",
+      "file": "data/unit04_02.json",
+      "count": 88
     },
     {
-      "key": "day32",
-      "day": "Day32",
-      "file": "data/day32.json",
+      "key": "unit04_03",
+      "day": "UNIT 4-3",
+      "code": "UNIT 4-3",
+      "categoryId": 4,
+      "title": "人事",
+      "subtitle": "Personnel",
+      "file": "data/unit04_03.json",
+      "count": 88
+    },
+    {
+      "key": "unit04_04",
+      "day": "UNIT 4-4",
+      "code": "UNIT 4-4",
+      "categoryId": 4,
+      "title": "人事",
+      "subtitle": "Personnel",
+      "file": "data/unit04_04.json",
+      "count": 88
+    },
+    {
+      "key": "unit04_05",
+      "day": "UNIT 4-5",
+      "code": "UNIT 4-5",
+      "categoryId": 4,
+      "title": "人事",
+      "subtitle": "Personnel",
+      "file": "data/unit04_05.json",
       "count": 87
     },
     {
-      "key": "day33",
-      "day": "Day33",
-      "file": "data/day33.json",
-      "count": 69
+      "key": "unit05_01",
+      "day": "UNIT 5-1",
+      "code": "UNIT 5-1",
+      "categoryId": 5,
+      "title": "財務與預算",
+      "subtitle": "Finance & Budgeting",
+      "file": "data/unit05_01.json",
+      "count": 89
     },
     {
-      "key": "day34",
-      "day": "Day34",
-      "file": "data/day34.json",
+      "key": "unit05_02",
+      "day": "UNIT 5-2",
+      "code": "UNIT 5-2",
+      "categoryId": 5,
+      "title": "財務與預算",
+      "subtitle": "Finance & Budgeting",
+      "file": "data/unit05_02.json",
+      "count": 89
+    },
+    {
+      "key": "unit05_03",
+      "day": "UNIT 5-3",
+      "code": "UNIT 5-3",
+      "categoryId": 5,
+      "title": "財務與預算",
+      "subtitle": "Finance & Budgeting",
+      "file": "data/unit05_03.json",
+      "count": 88
+    },
+    {
+      "key": "unit05_04",
+      "day": "UNIT 5-4",
+      "code": "UNIT 5-4",
+      "categoryId": 5,
+      "title": "財務與預算",
+      "subtitle": "Finance & Budgeting",
+      "file": "data/unit05_04.json",
+      "count": 88
+    },
+    {
+      "key": "unit06_01",
+      "day": "UNIT 6-1",
+      "code": "UNIT 6-1",
+      "categoryId": 6,
+      "title": "採購",
+      "subtitle": "Purchasing",
+      "file": "data/unit06_01.json",
+      "count": 90
+    },
+    {
+      "key": "unit06_02",
+      "day": "UNIT 6-2",
+      "code": "UNIT 6-2",
+      "categoryId": 6,
+      "title": "採購",
+      "subtitle": "Purchasing",
+      "file": "data/unit06_02.json",
+      "count": 89
+    },
+    {
+      "key": "unit07_01",
+      "day": "UNIT 7-1",
+      "code": "UNIT 7-1",
+      "categoryId": 7,
+      "title": "製造業",
+      "subtitle": "Manufacturing",
+      "file": "data/unit07_01.json",
+      "count": 79
+    },
+    {
+      "key": "unit07_02",
+      "day": "UNIT 7-2",
+      "code": "UNIT 7-2",
+      "categoryId": 7,
+      "title": "製造業",
+      "subtitle": "Manufacturing",
+      "file": "data/unit07_02.json",
+      "count": 79
+    },
+    {
+      "key": "unit07_03",
+      "day": "UNIT 7-3",
+      "code": "UNIT 7-3",
+      "categoryId": 7,
+      "title": "製造業",
+      "subtitle": "Manufacturing",
+      "file": "data/unit07_03.json",
+      "count": 79
+    },
+    {
+      "key": "unit08_01",
+      "day": "UNIT 8-1",
+      "code": "UNIT 8-1",
+      "categoryId": 8,
+      "title": "技術領域",
+      "subtitle": "Technical Areas",
+      "file": "data/unit08_01.json",
+      "count": 67
+    },
+    {
+      "key": "unit08_02",
+      "day": "UNIT 8-2",
+      "code": "UNIT 8-2",
+      "categoryId": 8,
+      "title": "技術領域",
+      "subtitle": "Technical Areas",
+      "file": "data/unit08_02.json",
       "count": 66
     },
     {
-      "key": "day35",
-      "day": "Day35",
-      "file": "data/day35.json",
-      "count": 64
+      "key": "unit09_01",
+      "day": "UNIT 9-1",
+      "code": "UNIT 9-1",
+      "categoryId": 9,
+      "title": "房屋／企業財產",
+      "subtitle": "Housing & Corporate Property",
+      "file": "data/unit09_01.json",
+      "count": 77
     },
     {
-      "key": "day36",
-      "day": "Day36",
-      "file": "data/day36.json",
-      "count": 70
+      "key": "unit09_02",
+      "day": "UNIT 9-2",
+      "code": "UNIT 9-2",
+      "categoryId": 9,
+      "title": "房屋／企業財產",
+      "subtitle": "Housing & Corporate Property",
+      "file": "data/unit09_02.json",
+      "count": 77
     },
     {
-      "key": "day37",
-      "day": "Day37",
-      "file": "data/day37.json",
-      "count": 64
+      "key": "unit09_03",
+      "day": "UNIT 9-3",
+      "code": "UNIT 9-3",
+      "categoryId": 9,
+      "title": "房屋／企業財產",
+      "subtitle": "Housing & Corporate Property",
+      "file": "data/unit09_03.json",
+      "count": 77
     },
     {
-      "key": "day38",
-      "day": "Day38",
-      "file": "data/day38.json",
-      "count": 60
+      "key": "unit09_04",
+      "day": "UNIT 9-4",
+      "code": "UNIT 9-4",
+      "categoryId": 9,
+      "title": "房屋／企業財產",
+      "subtitle": "Housing & Corporate Property",
+      "file": "data/unit09_04.json",
+      "count": 76
     },
     {
-      "key": "day39",
-      "day": "Day39",
-      "file": "data/day39.json",
+      "key": "unit10_01",
+      "day": "UNIT 10-1",
+      "code": "UNIT 10-1",
+      "categoryId": 10,
+      "title": "旅遊",
+      "subtitle": "Travel",
+      "file": "data/unit10_01.json",
+      "count": 84
+    },
+    {
+      "key": "unit10_02",
+      "day": "UNIT 10-2",
+      "code": "UNIT 10-2",
+      "categoryId": 10,
+      "title": "旅遊",
+      "subtitle": "Travel",
+      "file": "data/unit10_02.json",
+      "count": 84
+    },
+    {
+      "key": "unit10_03",
+      "day": "UNIT 10-3",
+      "code": "UNIT 10-3",
+      "categoryId": 10,
+      "title": "旅遊",
+      "subtitle": "Travel",
+      "file": "data/unit10_03.json",
+      "count": 84
+    },
+    {
+      "key": "unit10_04",
+      "day": "UNIT 10-4",
+      "code": "UNIT 10-4",
+      "categoryId": 10,
+      "title": "旅遊",
+      "subtitle": "Travel",
+      "file": "data/unit10_04.json",
+      "count": 84
+    },
+    {
+      "key": "unit10_05",
+      "day": "UNIT 10-5",
+      "code": "UNIT 10-5",
+      "categoryId": 10,
+      "title": "旅遊",
+      "subtitle": "Travel",
+      "file": "data/unit10_05.json",
+      "count": 83
+    },
+    {
+      "key": "unit11_01",
+      "day": "UNIT 11-1",
+      "code": "UNIT 11-1",
+      "categoryId": 11,
+      "title": "外出用餐",
+      "subtitle": "Dining Out",
+      "file": "data/unit11_01.json",
       "count": 80
     },
     {
-      "key": "day40",
-      "day": "Day40",
-      "file": "data/day40.json",
-      "count": 95
+      "key": "unit11_02",
+      "day": "UNIT 11-2",
+      "code": "UNIT 11-2",
+      "categoryId": 11,
+      "title": "外出用餐",
+      "subtitle": "Dining Out",
+      "file": "data/unit11_02.json",
+      "count": 79
+    },
+    {
+      "key": "unit12_01",
+      "day": "UNIT 12-1",
+      "code": "UNIT 12-1",
+      "categoryId": 12,
+      "title": "娛樂",
+      "subtitle": "Entertainment",
+      "file": "data/unit12_01.json",
+      "count": 92
+    },
+    {
+      "key": "unit12_02",
+      "day": "UNIT 12-2",
+      "code": "UNIT 12-2",
+      "categoryId": 12,
+      "title": "娛樂",
+      "subtitle": "Entertainment",
+      "file": "data/unit12_02.json",
+      "count": 92
+    },
+    {
+      "key": "unit12_03",
+      "day": "UNIT 12-3",
+      "code": "UNIT 12-3",
+      "categoryId": 12,
+      "title": "娛樂",
+      "subtitle": "Entertainment",
+      "file": "data/unit12_03.json",
+      "count": 92
+    },
+    {
+      "key": "unit12_04",
+      "day": "UNIT 12-4",
+      "code": "UNIT 12-4",
+      "categoryId": 12,
+      "title": "娛樂",
+      "subtitle": "Entertainment",
+      "file": "data/unit12_04.json",
+      "count": 92
+    },
+    {
+      "key": "unit13_01",
+      "day": "UNIT 13-1",
+      "code": "UNIT 13-1",
+      "categoryId": 13,
+      "title": "健康",
+      "subtitle": "Health",
+      "file": "data/unit13_01.json",
+      "count": 80
+    },
+    {
+      "key": "unit13_02",
+      "day": "UNIT 13-2",
+      "code": "UNIT 13-2",
+      "categoryId": 13,
+      "title": "健康",
+      "subtitle": "Health",
+      "file": "data/unit13_02.json",
+      "count": 80
+    },
+    {
+      "key": "unit13_03",
+      "day": "UNIT 13-3",
+      "code": "UNIT 13-3",
+      "categoryId": 13,
+      "title": "健康",
+      "subtitle": "Health",
+      "file": "data/unit13_03.json",
+      "count": 80
+    },
+    {
+      "key": "unit13_04",
+      "day": "UNIT 13-4",
+      "code": "UNIT 13-4",
+      "categoryId": 13,
+      "title": "健康",
+      "subtitle": "Health",
+      "file": "data/unit13_04.json",
+      "count": 80
     }
   ]
 }

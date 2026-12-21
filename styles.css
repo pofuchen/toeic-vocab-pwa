@@ -2407,3 +2407,46 @@ html[data-theme="dark"] .row-star-btn.is-starred {
 html[data-theme="dark"] .text-link-btn {
   color: var(--accent);
 }
+
+/* ========== 多益分數難度徽章（700以下 / 800 / 900+） ========== */
+.config-chips-4col {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.level-badge {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 6px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+.level-badge.lv-700,
+.pill-level.lv-700 {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.level-badge.lv-800,
+.pill-level.lv-800 {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+html[data-theme="dark"] .level-badge.lv-800,
+html[data-theme="dark"] .pill-level.lv-800 {
+  color: var(--accent);
+}
+
+.level-badge.lv-900,
+.pill-level.lv-900 {
+  background: rgba(239, 68, 68, 0.16);
+  color: #f87171;
+}
+
+html[data-theme="light"] .level-badge.lv-900,
+html[data-theme="light"] .pill-level.lv-900 {
+  color: #dc2626;
+}

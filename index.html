@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#facc15" />
+  <meta name="theme-color" content="#0f1013" />
   <meta name="description" content="多益單字通 — 單手通勤專用離線 PWA 多益閃卡學習工具" />
   <title>多益單字通</title>
   <link rel="manifest" href="./manifest.json" />
@@ -170,6 +170,14 @@
         <button id="btnToggleListMeaning" type="button" class="day-filter-chip">👁️ 隱藏中文</button>
       </div>
 
+      <!-- 多益分數難度篩選列 -->
+      <div id="unitLevelFilterBar" class="day-filter-bar" role="group" aria-label="多益難度篩選">
+        <button type="button" class="day-filter-chip active" data-unit-level="all">全難度</button>
+        <button type="button" class="day-filter-chip" data-unit-level="700">700以下</button>
+        <button type="button" class="day-filter-chip" data-unit-level="800">800</button>
+        <button type="button" class="day-filter-chip" data-unit-level="900">900+</button>
+      </div>
+
       <!-- 單字列表 -->
       <div id="unitWordList" class="unit-word-list"></div>
 
@@ -191,6 +199,7 @@
         </div>
         <div class="study-controls">
           <button id="btnAutoPlay" class="chip-btn hidden" type="button" title="啟動或暫停磨耳朵自動連播">🎧 連播</button>
+          <button id="btnLevelFilter" class="chip-btn" type="button" title="切換多益分數難度">全難度</button>
           <button id="btnFilterMode" class="chip-btn" type="button" title="切換顯示範圍">全部</button>
           <button id="btnAccentToggle" class="chip-btn chip-accent" type="button" title="切換美式或英式發音">🇺🇸 美式</button>
         </div>
@@ -400,7 +409,17 @@
           </div>
 
           <div class="config-group">
-            <label class="config-label">2. 測驗題型</label>
+            <label class="config-label">2. 難度區間</label>
+            <div class="config-chips config-chips-4col" id="quizLevelGroup">
+              <button type="button" class="config-chip active" data-quiz-level="all">全難度</button>
+              <button type="button" class="config-chip" data-quiz-level="700">700以下</button>
+              <button type="button" class="config-chip" data-quiz-level="800">800</button>
+              <button type="button" class="config-chip" data-quiz-level="900">900+</button>
+            </div>
+          </div>
+
+          <div class="config-group">
+            <label class="config-label">3. 測驗題型</label>
             <div class="config-chips config-chips-2col" id="quizTypeGroup">
               <button type="button" class="config-chip active" data-quiz-type="cloze">📄 克漏字（4選1）</button>
               <button type="button" class="config-chip" data-quiz-type="zh2en">🇹🇼 中 → 英（4選1）</button>
