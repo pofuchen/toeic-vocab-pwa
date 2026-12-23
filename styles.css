@@ -965,6 +965,45 @@ html[data-theme="dark"] .pill-starred {
   word-break: break-word;
 }
 
+.phonetic-line {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 12px;
+  margin-top: -6px;
+  padding: 4px 12px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-family: "Segoe UI", "Noto Sans", "Lucida Sans Unicode", Arial, sans-serif;
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.phonetic-line:hover,
+.phonetic-line:active {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.phonetic-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.phonetic-tag {
+  font-size: 0.72em;
+  font-weight: 700;
+  opacity: 0.72;
+  letter-spacing: 0.04em;
+}
+
 .pos-badge {
   display: inline-block;
   padding: 5px 14px;
@@ -1449,6 +1488,10 @@ body.list-compact .day-progress-track {
 /* ========== 版面格式：字體大小／卡片密度「通勤大字」 ========== */
 body.density-commute .word-display {
   font-size: clamp(2.5rem, 10vw, 3.45rem);
+}
+
+body.density-commute .phonetic-line {
+  font-size: 1.15rem;
 }
 
 body.density-commute .pos-badge {
@@ -2172,6 +2215,74 @@ html[data-theme="dark"] .units-entry-arrow {
 
 body.has-bottom-tabs .app-shell {
   padding-bottom: calc(68px + env(safe-area-inset-bottom));
+}
+
+/* ========== 頂部三格快捷導覽（總覽／課程單元／待修正） ========== */
+.top-quick-nav {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 12px 16px 2px;
+}
+
+.quick-nav-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 10px 6px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.quick-nav-card.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.quick-nav-icon {
+  font-size: 1.15rem;
+  line-height: 1.1;
+}
+
+.quick-nav-label {
+  white-space: nowrap;
+}
+
+.quick-nav-badge {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.quick-nav-card.active .quick-nav-badge {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.quick-nav-badge.badge-warn {
+  background: rgba(249, 115, 22, 0.2);
+  color: #fb923c;
 }
 
 .bottom-tab-bar {

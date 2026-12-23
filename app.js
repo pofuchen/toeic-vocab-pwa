@@ -39,8 +39,8 @@ import { planCsvSmartMerge } from "./csv_import.js";
 
 const DEFAULT_DAILY_GOAL = 30;
 const UNDO_TIMEOUT_MS = 3000;
-const APP_CACHE_VERSION = "toeic-vocab-pass-v35";
-const APP_VERSION_LABEL = "v35";
+const APP_CACHE_VERSION = "toeic-vocab-pass-v2.1.0";
+const APP_VERSION_LABEL = "v2.1.0";
 
 function formatLevelLabel(level) {
   if (String(level) === "700") return "700以下";
@@ -50,6 +50,7 @@ function formatLevelLabel(level) {
 const DAY_PAGE_SIZE = 10;
 const DAY_PAGE_KEY = "toeic_pref_day_page";
 const LAST_BACKUP_KEY = "toeic_last_backup_at";
+const LAST_BACKUP_FILE_KEY = "toeic_last_backup_file";
 const BACKUP_SNOOZE_KEY = "toeic_backup_snooze_date";
 const ONBOARDING_KEY = "toeic_onboarding_done";
 const AUTO_SNAPSHOT_KEY = "toeic_auto_snapshot_v1";
@@ -146,11 +147,13 @@ const PREF_KEYS = {
   hand: "toeic_pref_hand",
   accent: "toeic_pref_accent",
   speechRate: "toeic_pref_speech_rate",
+  phoneticMode: "toeic_pref_phonetic_mode",
   autoPlayMode: "toeic_pref_autoplay_mode",
   unitFilterPref: "toeic_pref_unit_filter",
   lastFilterMode: "toeic_pref_last_filter_mode",
   dailyGoal: "toeic_pref_daily_goal",
   undoSec: "toeic_pref_undo_sec",
+  quizCount: "toeic_pref_quiz_count",
 };
 
 // 頂部狀態列與系統導覽列背景色：跟隨目前配色主題與深淺色模式的底色無縫融合
@@ -181,10 +184,12 @@ const state = {
   hand: "right",
   accent: "en-US",
   speechRate: 1.0,           // 朗讀語速（0.8 / 1 / 1.2）
+  phoneticMode: "kk",        // 'kk' | 'ipa' | 'both' | 'off'
   autoPlayMode: "off",       // 'off' | 'word_only' | 'word_example'
   unitFilterPref: "all",     // 'all' | 'unmastered' | 'remember'
   dailyGoal: DEFAULT_DAILY_GOAL,
   undoSec: 3,               // Undo 提示秒數（3 / 5 / 8）
+  quizCount: 20,            // 每次測驗題數（10 / 15 / 20）
   autoPlayActive: false,
   autoPlayRunId: 0,
   autoPlayTimer: null,
@@ -200,7 +205,8 @@ const state = {
   currentDayKey: null,
   filterMode: "all",         // 'all' | 'unmastered' | 'starred'
   studyLevelFilter: "all",   // 'all' | '700' | '800' | '900'
-  unitDetailSort: "order",   // 'order' | 'az' | 'za' | 'unmastered' | 'starred'
+  unitDetailOrder: "az",     // 'az' | 'za'（預設 A → Z）
+  unitDetailFilter: "all",   // 'all' | 'unmastered' | 'starred'
   unitDetailLevel: "all",    // 'all' | '700' | '800' | '900'
   unitDetailHideMeaning: false,
   deck: [],                  // 當前顯示的合併後卡片清單
@@ -253,17 +259,17 @@ const el = {
   viewAnki: document.getElementById("viewAnki"),
   viewQuiz: document.getElementById("viewQuiz"),
   viewFixQueue: document.getElementById("viewFixQueue"),
-  bottomTabBar: document.getElementById("bottomTabBar"),
+  topQuickNav: document.getElementById("topQuickNav"),
   tabHome: document.getElementById("tabHome"),
   tabUnits: document.getElementById("tabUnits"),
-  btnGoUnits: document.getElementById("btnGoUnits"),
-  homeUnitsSummary: document.getElementById("homeUnitsSummary"),
+  homeUnitsBadge: document.getElementById("homeUnitsBadge"),
 
   // 獨立單元單字清單頁（WordUp 風格）
   unitDetailTitle: document.getElementById("unitDetailTitle"),
   unitDetailSub: document.getElementById("unitDetailSub"),
   unitDetailCount: document.getElementById("unitDetailCount"),
   unitDetailToolbar: document.getElementById("unitDetailToolbar"),
+  btnToggleUnitOrder: document.getElementById("btnToggleUnitOrder"),
   unitLevelFilterBar: document.getElementById("unitLevelFilterBar"),
   btnToggleListMeaning: document.getElementById("btnToggleListMeaning"),
   unitWordList: document.getElementById("unitWordList"),
@@ -323,6 +329,7 @@ const el = {
   flashcard: document.getElementById("flashcard"),
   frontDayTag: document.getElementById("frontDayTag"),
   frontWord: document.getElementById("frontWord"),
+  frontPhonetic: document.getElementById("frontPhonetic"),
   frontPos: document.getElementById("frontPos"),
   btnSpeakWordFront: document.getElementById("btnSpeakWordFront"),
   backWord: document.getElementById("backWord"),
@@ -352,6 +359,7 @@ const el = {
   ankiCard: document.getElementById("ankiCard"),
   ankiFrontTag: document.getElementById("ankiFrontTag"),
   ankiFrontWord: document.getElementById("ankiFrontWord"),
+  ankiFrontPhonetic: document.getElementById("ankiFrontPhonetic"),
   ankiFrontPos: document.getElementById("ankiFrontPos"),
   ankiScheduleInfo: document.getElementById("ankiScheduleInfo"),
   btnAnkiSpeakWordFront: document.getElementById("btnAnkiSpeakWordFront"),
@@ -381,6 +389,7 @@ const el = {
   quizScopeGroup: document.getElementById("quizScopeGroup"),
   quizLevelGroup: document.getElementById("quizLevelGroup"),
   quizTypeGroup: document.getElementById("quizTypeGroup"),
+  quizCountGroup: document.getElementById("quizCountGroup"),
   quizEligibilityNotice: document.getElementById("quizEligibilityNotice"),
   btnStartQuiz: document.getElementById("btnStartQuiz"),
   quizPlayPanel: document.getElementById("quizPlayPanel"),
@@ -445,9 +454,11 @@ const el = {
   optAccentUS: document.getElementById("optAccentUS"),
   optAccentGB: document.getElementById("optAccentGB"),
   speechRateGroup: document.getElementById("speechRateGroup"),
+  phoneticModeGroup: document.getElementById("phoneticModeGroup"),
   autoPlayModeGroup: document.getElementById("autoPlayModeGroup"),
   unitFilterPrefGroup: document.getElementById("unitFilterPrefGroup"),
   btnShareBackup: document.getElementById("btnShareBackup"),
+  lastBackupInfo: document.getElementById("lastBackupInfo"),
   btnCheckAppUpdate: document.getElementById("btnCheckAppUpdate"),
   appVersionText: document.getElementById("appVersionText"),
   btnRestoreSnapshot: document.getElementById("btnRestoreSnapshot"),
@@ -481,6 +492,8 @@ function loadPreferences() {
   state.accent = normalizeAccent(localStorage.getItem(PREF_KEYS.accent));
   const rawRate = parseFloat(localStorage.getItem(PREF_KEYS.speechRate) || "1");
   state.speechRate = [0.8, 1, 1.2].includes(rawRate) ? rawRate : 1;
+  const rawPhonetic = localStorage.getItem(PREF_KEYS.phoneticMode) || "kk";
+  state.phoneticMode = ["kk", "ipa", "both", "off"].includes(rawPhonetic) ? rawPhonetic : "kk";
   const rawAuto = localStorage.getItem(PREF_KEYS.autoPlayMode) || "off";
   state.autoPlayMode = ["off", "word_only", "word_example"].includes(rawAuto) ? rawAuto : "off";
   const rawUnitFilter = localStorage.getItem(PREF_KEYS.unitFilterPref) || "all";
@@ -489,6 +502,8 @@ function loadPreferences() {
   state.dailyGoal = Number.isFinite(rawGoal) && rawGoal >= 5 ? rawGoal : DEFAULT_DAILY_GOAL;
   const rawUndo = parseInt(localStorage.getItem(PREF_KEYS.undoSec) || "", 10);
   state.undoSec = [3, 5, 8].includes(rawUndo) ? rawUndo : 3;
+  const rawQuizCount = parseInt(localStorage.getItem(PREF_KEYS.quizCount) || "", 10);
+  state.quizCount = [10, 15, 20].includes(rawQuizCount) ? rawQuizCount : 20;
   applyPreferences();
 }
 
@@ -503,10 +518,8 @@ function applyPreferences() {
     metaTheme.setAttribute("content", colorPair[state.theme] || colorPair.dark);
   }
 
-  document.body.classList.toggle("hand-left", state.hand === "left");
-  document.body.classList.toggle("hand-right", state.hand !== "left");
-  document.body.classList.toggle("list-compact", state.listLayout === "compact");
-  document.body.classList.toggle("density-commute", state.density === "commute");
+  document.body.classList.remove("hand-left", "list-compact", "density-commute");
+  document.body.classList.add("hand-right");
 
   el.btnAccentToggle.textContent = state.accent === "en-GB" ? "🇬🇧 英式" : "🇺🇸 美式";
 
@@ -516,13 +529,13 @@ function applyPreferences() {
   el.optPaletteClassic.classList.toggle("active", state.palette === "classic");
   el.optPaletteTech.classList.toggle("active", state.palette === "tech");
   el.optPaletteForest.classList.toggle("active", state.palette === "forest");
-  el.optPaletteContrast.classList.toggle("active", state.palette === "contrast");
-  el.optListDetailed.classList.toggle("active", state.listLayout === "detailed");
-  el.optListCompact.classList.toggle("active", state.listLayout === "compact");
-  el.optDensityStandard.classList.toggle("active", state.density === "standard");
-  el.optDensityCommute.classList.toggle("active", state.density === "commute");
-  el.optHandRight.classList.toggle("active", state.hand === "right");
-  el.optHandLeft.classList.toggle("active", state.hand === "left");
+  el.optPaletteContrast?.classList.toggle("active", state.palette === "contrast");
+  el.optListDetailed?.classList.toggle("active", state.listLayout === "detailed");
+  el.optListCompact?.classList.toggle("active", state.listLayout === "compact");
+  el.optDensityStandard?.classList.toggle("active", state.density === "standard");
+  el.optDensityCommute?.classList.toggle("active", state.density === "commute");
+  el.optHandRight?.classList.toggle("active", state.hand === "right");
+  el.optHandLeft?.classList.toggle("active", state.hand === "left");
   el.optAccentUS.classList.toggle("active", state.accent === "en-US");
   el.optAccentGB.classList.toggle("active", state.accent === "en-GB");
   el.dailyGoalGroup?.querySelectorAll("[data-daily-goal]").forEach((btn) => {
@@ -533,6 +546,9 @@ function applyPreferences() {
   });
   el.speechRateGroup?.querySelectorAll("[data-speech-rate]").forEach((btn) => {
     btn.classList.toggle("active", Number(btn.getAttribute("data-speech-rate")) === state.speechRate);
+  });
+  el.phoneticModeGroup?.querySelectorAll("[data-phonetic-mode]").forEach((btn) => {
+    btn.classList.toggle("active", btn.getAttribute("data-phonetic-mode") === state.phoneticMode);
   });
   el.autoPlayModeGroup?.querySelectorAll("[data-autoplay-mode]").forEach((btn) => {
     btn.classList.toggle("active", btn.getAttribute("data-autoplay-mode") === state.autoPlayMode);
@@ -554,6 +570,9 @@ function setPreference(key, value) {
     const r = parseFloat(value);
     normalized = [0.8, 1, 1.2].includes(r) ? r : 1;
   }
+  if (key === "phoneticMode") {
+    normalized = ["kk", "ipa", "both", "off"].includes(value) ? value : "kk";
+  }
   if (key === "autoPlayMode") {
     normalized = ["off", "word_only", "word_example"].includes(value) ? value : "off";
     if (normalized === "off") stopAutoPlay();
@@ -569,9 +588,17 @@ function setPreference(key, value) {
     const n = parseInt(value, 10);
     normalized = [3, 5, 8].includes(n) ? n : 3;
   }
+  if (key === "quizCount") {
+    const n = parseInt(value, 10);
+    normalized = [10, 15, 20].includes(n) ? n : 20;
+  }
   state[key] = normalized;
   localStorage.setItem(PREF_KEYS[key], String(normalized));
   applyPreferences();
+  if (key === "phoneticMode") {
+    if (state.view === "study") renderCurrentCard();
+    else if (state.view === "anki") renderAnkiCard();
+  }
   if (key === "dailyGoal" && state.view === "home") {
     renderHome();
   }
@@ -1019,7 +1046,7 @@ function hideToast() {
 /* =========================================================
    視圖切換（整合 History API，支援 Android／三星側邊返回手勢不跳出 APP）
    ========================================================= */
-function showView(viewName, { fromPopState = false } = {}) {
+function showView(viewName, { fromPopState = false, skipScrollTop = false } = {}) {
   if (viewName !== "study" && state.autoPlayActive) {
     stopAutoPlay();
   }
@@ -1034,12 +1061,12 @@ function showView(viewName, { fromPopState = false } = {}) {
   el.viewQuiz.classList.toggle("hidden", viewName !== "quiz");
   el.viewFixQueue.classList.toggle("hidden", viewName !== "fix");
 
-  // 底部導覽列僅於「總覽」與「課程單元」兩頁顯示，不干擾閃卡／測驗操作
-  const showTabs = viewName === "home" || viewName === "units";
-  el.bottomTabBar.classList.toggle("hidden", !showTabs);
-  document.body.classList.toggle("has-bottom-tabs", showTabs);
-  el.tabHome.classList.toggle("active", viewName === "home");
-  el.tabUnits.classList.toggle("active", viewName === "units");
+  // 頂部三格快捷導覽僅於「總覽／課程單元／待修正」顯示，不干擾閃卡／測驗操作
+  const showQuickNav = viewName === "home" || viewName === "units" || viewName === "fix";
+  el.topQuickNav?.classList.toggle("hidden", !showQuickNav);
+  el.tabHome?.classList.toggle("active", viewName === "home");
+  el.tabUnits?.classList.toggle("active", viewName === "units");
+  el.btnOpenFixQueue?.classList.toggle("active", viewName === "fix");
 
   el.btnBackHome.classList.toggle("hidden", viewName === "home");
 
@@ -1062,8 +1089,10 @@ function showView(viewName, { fromPopState = false } = {}) {
     }
     renderHome();
   }
-  // 切換視圖時回到頂端，避免標題被頂部導覽列遮住
-  window.scrollTo(0, 0);
+  // 切換視圖時回到頂端（若指定保留／定位至單字列則不強制回頂端）
+  if (!skipScrollTop) {
+    window.scrollTo(0, 0);
+  }
 }
 
 /** 處理 Android／三星側邊返回手勢或硬體返回鍵 */
@@ -1098,7 +1127,8 @@ function handleSystemBack() {
   }
   if (state.view === "study") {
     if (state.studyMode === "day" && state.currentDayKey) {
-      openUnitDetail(state.currentDayKey, { fromPopState: true });
+      const currentCardId = state.deck[state.currentIndex]?.id || null;
+      openUnitDetail(state.currentDayKey, { fromPopState: true, scrollToCardId: currentCardId });
     } else {
       showView("home", { fromPopState: true });
     }
@@ -1228,7 +1258,7 @@ function renderHome() {
   // 單元清單摘要（同步顯示於首頁入口與獨立單元頁）
   const unitsSummary = `共 ${state.indexData.days.length} 個單元・${totalWords.toLocaleString("zh-TW")} 字`;
   el.totalWordsBadge.textContent = unitsSummary;
-  if (el.homeUnitsSummary) el.homeUnitsSummary.textContent = unitsSummary;
+  if (el.homeUnitsBadge) el.homeUnitsBadge.textContent = String(state.indexData.days.length);
 
   // 今日複習入口、備份提醒、首次引導、近 7 天圖表
   renderHomeExtras(dueTotal);
@@ -1571,11 +1601,20 @@ async function handleGlobalSearch(rawQuery) {
 /* =========================================================
    WordUp 風格：獨立單元單字清單頁（進入單元先瀏覽全部單字）
    ========================================================= */
-async function openUnitDetail(dayKey, { fromPopState = false } = {}) {
+async function openUnitDetail(dayKey, { fromPopState = false, scrollToCardId = null } = {}) {
   await loadDayCards(dayKey);
   state.currentDayKey = dayKey;
-  showView("unitDetail", { fromPopState });
+  showView("unitDetail", { fromPopState, skipScrollTop: Boolean(scrollToCardId) });
   renderUnitDetail();
+  if (scrollToCardId) {
+    const rows = el.unitWordList.querySelectorAll(".unit-word-row");
+    for (const row of rows) {
+      if (row.dataset.cardId === scrollToCardId) {
+        row.scrollIntoView({ block: "center", behavior: "auto" });
+        break;
+      }
+    }
+  }
 }
 
 function renderUnitDetail() {
@@ -1596,9 +1635,15 @@ function renderUnitDetail() {
   );
   el.ankiDueBadge.textContent = String(dueStarCount);
 
-  // 同步排序／篩選膠囊高亮與中文顯示按鈕文字
-  el.unitDetailToolbar.querySelectorAll("[data-unit-sort]").forEach((btn) => {
-    btn.classList.toggle("active", btn.getAttribute("data-unit-sort") === state.unitDetailSort);
+  // 同步排序切換鍵、狀態篩選膠囊高亮與中文顯示按鈕文字
+  if (el.btnToggleUnitOrder) {
+    const isZa = state.unitDetailOrder === "za";
+    // 預設 A → Z 時按鈕顯示「Z → A」；按下去切到 Z → A 後按鈕改顯示「A → Z」
+    el.btnToggleUnitOrder.textContent = isZa ? "A → Z" : "Z → A";
+    el.btnToggleUnitOrder.classList.toggle("active", isZa);
+  }
+  el.unitDetailToolbar.querySelectorAll("[data-unit-filter]").forEach((btn) => {
+    btn.classList.toggle("active", btn.getAttribute("data-unit-filter") === state.unitDetailFilter);
   });
   el.unitLevelFilterBar.querySelectorAll("[data-unit-level]").forEach((btn) => {
     btn.classList.toggle("active", btn.getAttribute("data-unit-level") === state.unitDetailLevel);
@@ -1606,19 +1651,20 @@ function renderUnitDetail() {
   el.btnToggleListMeaning.classList.toggle("active", state.unitDetailHideMeaning);
   el.btnToggleListMeaning.textContent = state.unitDetailHideMeaning ? "👁️ 顯示中文" : "👁️ 隱藏中文";
 
-  // 依目前選項過濾（難度 + 狀態）與排序
+  // 依目前選項過濾（難度 + 狀態）與字母排序（預設 A → Z，可切換 Z → A）
   let list = [...mergedAll];
   if (state.unitDetailLevel !== "all") {
     list = list.filter((c) => String(c.level || "800") === state.unitDetailLevel);
   }
-  if (state.unitDetailSort === "unmastered") {
+  if (state.unitDetailFilter === "unmastered") {
     list = list.filter((c) => !c.mastered);
-  } else if (state.unitDetailSort === "starred") {
+  } else if (state.unitDetailFilter === "starred") {
     list = list.filter((c) => c.starred);
-  } else if (state.unitDetailSort === "az") {
-    list.sort((a, b) => a.word.localeCompare(b.word, "en", { sensitivity: "base" }));
-  } else if (state.unitDetailSort === "za") {
+  }
+  if (state.unitDetailOrder === "za") {
     list.sort((a, b) => b.word.localeCompare(a.word, "en", { sensitivity: "base" }));
+  } else {
+    list.sort((a, b) => a.word.localeCompare(b.word, "en", { sensitivity: "base" }));
   }
 
   if (list.length === 0) {
@@ -1634,6 +1680,7 @@ function renderUnitDetail() {
     const lv = String(card.level || "800");
     const row = document.createElement("div");
     row.className = "unit-word-row";
+    row.dataset.cardId = card.id;
     row.innerHTML = `
       <div class="unit-word-left">
         <span class="word-status-dot ${dotClass}" title="熟練度 ${prof}/3"></span>
@@ -1768,6 +1815,40 @@ function rebuildStudyDeck(rawCards, targetCardId = null) {
 /* =========================================================
    渲染當前閃卡
    ========================================================= */
+/** 依使用者音標設定渲染字卡正面音標（僅單字顯示，片語自動隱藏） */
+function renderPhoneticLine(targetEl, card) {
+  if (!targetEl) return;
+  const mode = state.phoneticMode || "kk";
+  const word = String(card?.word || "").trim();
+  const kk = String(card?.kk || "").trim();
+  const ipa = String(card?.ipa || "").trim();
+
+  if (mode === "off" || !word || word.includes(" ") || (!kk && !ipa)) {
+    targetEl.innerHTML = "";
+    targetEl.classList.add("hidden");
+    return;
+  }
+
+  const parts = [];
+  if (mode === "kk" && kk) {
+    parts.push(`<span class="phonetic-item"><span class="phonetic-tag">KK</span>${escapeHtml(kk)}</span>`);
+  } else if (mode === "ipa" && ipa) {
+    parts.push(`<span class="phonetic-item"><span class="phonetic-tag">IPA</span>${escapeHtml(ipa)}</span>`);
+  } else if (mode === "both") {
+    if (kk) parts.push(`<span class="phonetic-item"><span class="phonetic-tag">KK</span>${escapeHtml(kk)}</span>`);
+    if (ipa) parts.push(`<span class="phonetic-item"><span class="phonetic-tag">IPA</span>${escapeHtml(ipa)}</span>`);
+  }
+
+  if (parts.length === 0) {
+    targetEl.innerHTML = "";
+    targetEl.classList.add("hidden");
+    return;
+  }
+
+  targetEl.innerHTML = parts.join("");
+  targetEl.classList.remove("hidden");
+}
+
 function renderCurrentCard() {
   const filterLabels = { all: "全部", unmastered: "未熟記", starred: "星號" };
   const levelLabels = { all: "全難度", 700: "700以下", 800: "800", 900: "900+" };
@@ -1815,6 +1896,7 @@ function renderCurrentCard() {
     el.studyProgressBar.style.width = "100%";
     el.frontDayTag.innerHTML = el.studyTitle.innerHTML;
     el.frontWord.textContent = "此分類已全部完成！";
+    renderPhoneticLine(el.frontPhonetic, null);
     el.frontPos.textContent = "🎉";
     el.cardStatusPills.innerHTML = "";
     // 清空背面殘留內容並停用所有單卡操作與底部按鈕
@@ -1867,6 +1949,7 @@ function renderCurrentCard() {
     ? `${escapeHtml(cardDayInfo.mainTitle)} <span class="day-chip-sub">${escapeHtml(cardDayInfo.subtitle)}</span>`
     : escapeHtml(cardDayInfo.mainTitle);
   el.frontWord.textContent = card.word;
+  renderPhoneticLine(el.frontPhonetic, card);
   el.frontPos.textContent = card.pos || "詞條";
 
   // 背面
@@ -2249,6 +2332,7 @@ function renderAnkiCard() {
   const cardInfo = dayKey ? info : getDayMetaInfo(card.dayKey);
   el.ankiFrontTag.textContent = `${cardInfo.mainTitle}・星號複習`;
   el.ankiFrontWord.textContent = card.word;
+  renderPhoneticLine(el.ankiFrontPhonetic, card);
   el.ankiFrontPos.textContent = card.pos || "詞條";
   el.ankiScheduleInfo.textContent = `間隔 ${sm2.intervalDays} 天・EF ${Number(sm2.easeFactor).toFixed(2)}・次數 ${sm2.reps}`;
 
@@ -2333,6 +2417,7 @@ async function openUnitQuiz(dayKey) {
     scope: "all",
     level: "all",
     quizType: "cloze",
+    maxCount: state.quizCount || 20,
     questions: [],
     currentIndex: 0,
     answered: false,
@@ -2365,6 +2450,9 @@ function syncQuizSetupUI() {
   el.quizTypeGroup.querySelectorAll("[data-quiz-type]").forEach((btn) => {
     btn.classList.toggle("active", btn.getAttribute("data-quiz-type") === state.quiz.quizType);
   });
+  el.quizCountGroup?.querySelectorAll("[data-quiz-count]").forEach((btn) => {
+    btn.classList.toggle("active", Number(btn.getAttribute("data-quiz-count")) === state.quiz.maxCount);
+  });
 
   const rawUnit = state.dayCache.get(state.quiz.dayKey) || [];
   const mergedUnit = rawUnit.map(mergeCard);
@@ -2384,16 +2472,17 @@ function syncQuizSetupUI() {
     });
   }
 
+  const targetCount = state.quiz.maxCount || MAX_QUIZ_COUNT;
   if (eligible.length === 0) {
     el.quizEligibilityNotice.textContent = "目前無符合條件的單字";
     el.quizEligibilityNotice.classList.add("is-empty");
     el.btnStartQuiz.disabled = true;
-  } else if (eligible.length < MAX_QUIZ_COUNT) {
+  } else if (eligible.length < targetCount) {
     el.quizEligibilityNotice.textContent = `符合條件共 ${eligible.length} 字，本次將抽出全部 ${eligible.length} 題（隨機洗牌）`;
     el.quizEligibilityNotice.classList.remove("is-empty");
     el.btnStartQuiz.disabled = false;
   } else {
-    el.quizEligibilityNotice.textContent = `符合條件共 ${eligible.length} 字，本次將隨機抽出 ${MAX_QUIZ_COUNT} 題`;
+    el.quizEligibilityNotice.textContent = `符合條件共 ${eligible.length} 字，本次將隨機抽出 ${targetCount} 題`;
     el.quizEligibilityNotice.classList.remove("is-empty");
     el.btnStartQuiz.disabled = false;
   }
@@ -2419,7 +2508,7 @@ async function startUnitQuiz() {
     scope: state.quiz.scope,
     level: state.quiz.level,
     quizType: state.quiz.quizType,
-    maxCount: MAX_QUIZ_COUNT,
+    maxCount: state.quiz.maxCount || MAX_QUIZ_COUNT,
   });
 
   if (questions.length === 0) {
@@ -2501,6 +2590,7 @@ function renderQuizQuestion() {
   if (q.actualType === "dictation") {
     el.quizPromptMain.textContent = q.promptMain;
     el.quizPromptSub.textContent = q.promptSub ? `詞性：${q.promptSub}` : "";
+    el.quizPromptSub.classList.toggle("hidden", !q.promptSub);
     el.quizOptionsList.innerHTML = "";
     el.quizOptionsList.classList.add("hidden");
     el.quizDictationBox.classList.remove("hidden");
@@ -2519,7 +2609,14 @@ function renderQuizQuestion() {
   el.quizDictationBox.classList.add("hidden");
   el.quizOptionsList.classList.remove("hidden");
   el.quizPromptMain.textContent = q.promptMain;
-  el.quizPromptSub.textContent = q.promptSub || "";
+  // 克漏字作答前不顯示中文翻譯，作答揭曉答案後才顯示以訓練閱讀語感
+  if (q.actualType === "cloze") {
+    el.quizPromptSub.textContent = "";
+    el.quizPromptSub.classList.add("hidden");
+  } else {
+    el.quizPromptSub.textContent = q.promptSub || "";
+    el.quizPromptSub.classList.toggle("hidden", !q.promptSub);
+  }
 
   const keys = ["A", "B", "C", "D"];
   const frag = document.createDocumentFragment();
@@ -2558,6 +2655,12 @@ async function handleChoiceAnswer(selectedIdx) {
   const { patch, autoStarredNow } = evaluateChoiceOutcome(latestCard, isCorrect);
   await updateCardState(latestCard, patch);
 
+  // 克漏字在作答後才揭曉例句中文翻譯
+  if (q.actualType === "cloze" && q.promptSub) {
+    el.quizPromptSub.textContent = q.promptSub;
+    el.quizPromptSub.classList.remove("hidden");
+  }
+
   if (isCorrect) {
     state.quiz.correctCount += 1;
     el.quizFeedbackBox.classList.add("is-right");
@@ -2593,6 +2696,12 @@ async function handleDictationSubmit(event) {
   await trackSeenCardToday(q.card.id);
 
   // 獨立聽音拼字挑戰：答錯「不自動加星號」
+  // 克漏字在作答後才揭曉例句中文翻譯
+  if (q.actualType === "cloze" && q.promptSub) {
+    el.quizPromptSub.textContent = q.promptSub;
+    el.quizPromptSub.classList.remove("hidden");
+  }
+
   if (isCorrect) {
     state.quiz.correctCount += 1;
     el.quizFeedbackBox.classList.add("is-right");
@@ -2758,11 +2867,25 @@ async function buildBackupPayload() {
     hand: state.hand,
     accent: state.accent,
     speechRate: state.speechRate,
+    phoneticMode: state.phoneticMode,
     autoPlayMode: state.autoPlayMode,
     unitFilterPref: state.unitFilterPref,
     dailyGoal: state.dailyGoal,
     undoSec: state.undoSec,
   });
+}
+
+function updateLastBackupInfo() {
+  if (!el.lastBackupInfo) return;
+  const lastFile = localStorage.getItem(LAST_BACKUP_FILE_KEY);
+  const lastAt = Number(localStorage.getItem(LAST_BACKUP_KEY) || 0);
+  if (lastFile && lastAt) {
+    const dt = new Date(lastAt);
+    const timeStr = `${dt.getFullYear()}/${String(dt.getMonth() + 1).padStart(2, "0")}/${String(dt.getDate()).padStart(2, "0")} ${String(dt.getHours()).padStart(2, "0")}:${String(dt.getMinutes()).padStart(2, "0")}`;
+    el.lastBackupInfo.textContent = `最近備份：${lastFile}（${timeStr}，位於「下載」資料夾）`;
+  } else {
+    el.lastBackupInfo.textContent = "尚未手動備份";
+  }
 }
 
 function triggerBackupDownload(jsonText, filename) {
@@ -2776,6 +2899,8 @@ function triggerBackupDownload(jsonText, filename) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   localStorage.setItem(LAST_BACKUP_KEY, String(Date.now()));
+  localStorage.setItem(LAST_BACKUP_FILE_KEY, filename);
+  updateLastBackupInfo();
   if (state.view === "home") renderHome();
   else renderHomeExtras(computeGlobalStats().dueTotal);
 }
@@ -2822,7 +2947,7 @@ async function handleShareBackup() {
 
   try {
     triggerBackupDownload(jsonText, filename);
-    showToast("已自動下載 JSON 備份檔至裝置");
+    showToast(`已存至「下載」資料夾：${filename}`);
   } catch (err) {
     showToast(`下載備份檔失敗：${err.message}`);
   }
@@ -2844,6 +2969,7 @@ async function handleImportBackup(file) {
       if (payload.preferences.dailyGoal) setPreference("dailyGoal", payload.preferences.dailyGoal);
       if (payload.preferences.undoSec) setPreference("undoSec", payload.preferences.undoSec);
       if (payload.preferences.speechRate) setPreference("speechRate", payload.preferences.speechRate);
+      if (payload.preferences.phoneticMode) setPreference("phoneticMode", payload.preferences.phoneticMode);
       if (payload.preferences.autoPlayMode) setPreference("autoPlayMode", payload.preferences.autoPlayMode);
       if (payload.preferences.unitFilterPref) setPreference("unitFilterPref", payload.preferences.unitFilterPref);
       setPreference("accent", normalizeAccent(payload.preferences.accent));
@@ -2958,7 +3084,7 @@ async function checkForAppUpdate() {
     const swText = await res.text();
     const match = swText.match(/CACHE_NAME\s*=\s*["']([^"']+)["']/);
     const remoteCache = match ? match[1] : null;
-    const remoteShort = remoteCache ? remoteCache.replace(/^.*-(v\d+)$/i, "$1") : "新版";
+    const remoteShort = remoteCache ? remoteCache.replace(/^.*-(v\d+(?:\.\d+)*)$/i, "$1") : "新版";
 
     if (remoteCache && remoteCache === APP_CACHE_VERSION) {
       showToast(`✅ 目前已經是最新版本（${APP_VERSION_LABEL}）`);
@@ -3047,7 +3173,8 @@ function setupSwipeGestures() {
 function bindEvents() {
   el.btnBackHome.addEventListener("click", () => {
     if (state.view === "study" && state.studyMode === "day" && state.currentDayKey) {
-      openUnitDetail(state.currentDayKey);
+      const currentCardId = state.deck[state.currentIndex]?.id || null;
+      openUnitDetail(state.currentDayKey, { scrollToCardId: currentCardId });
     } else if (state.view === "unitDetail") {
       showView("units");
     } else if (state.view === "anki" && state.anki.dayKey) {
@@ -3072,13 +3199,13 @@ function bindEvents() {
   el.optPaletteClassic.addEventListener("click", () => setPreference("palette", "classic"));
   el.optPaletteTech.addEventListener("click", () => setPreference("palette", "tech"));
   el.optPaletteForest.addEventListener("click", () => setPreference("palette", "forest"));
-  el.optPaletteContrast.addEventListener("click", () => setPreference("palette", "contrast"));
-  el.optListDetailed.addEventListener("click", () => setPreference("listLayout", "detailed"));
-  el.optListCompact.addEventListener("click", () => setPreference("listLayout", "compact"));
-  el.optDensityStandard.addEventListener("click", () => setPreference("density", "standard"));
-  el.optDensityCommute.addEventListener("click", () => setPreference("density", "commute"));
-  el.optHandRight.addEventListener("click", () => setPreference("hand", "right"));
-  el.optHandLeft.addEventListener("click", () => setPreference("hand", "left"));
+  el.optPaletteContrast?.addEventListener("click", () => setPreference("palette", "contrast"));
+  el.optListDetailed?.addEventListener("click", () => setPreference("listLayout", "detailed"));
+  el.optListCompact?.addEventListener("click", () => setPreference("listLayout", "compact"));
+  el.optDensityStandard?.addEventListener("click", () => setPreference("density", "standard"));
+  el.optDensityCommute?.addEventListener("click", () => setPreference("density", "commute"));
+  el.optHandRight?.addEventListener("click", () => setPreference("hand", "right"));
+  el.optHandLeft?.addEventListener("click", () => setPreference("hand", "left"));
   el.optAccentUS.addEventListener("click", () => setPreference("accent", "en-US"));
   el.optAccentGB.addEventListener("click", () => setPreference("accent", "en-GB"));
   el.dailyGoalGroup.addEventListener("click", (e) => {
@@ -3154,10 +3281,18 @@ function bindEvents() {
   );
 
   // WordUp 風格單元單字清單頁事件
+  if (el.btnToggleUnitOrder) {
+    el.btnToggleUnitOrder.addEventListener("click", () => {
+      state.unitDetailOrder = state.unitDetailOrder === "az" ? "za" : "az";
+      renderUnitDetail();
+    });
+  }
   el.unitDetailToolbar.addEventListener("click", (e) => {
-    const sortBtn = e.target.closest("[data-unit-sort]");
-    if (sortBtn) {
-      state.unitDetailSort = sortBtn.getAttribute("data-unit-sort");
+    const filterBtn = e.target.closest("[data-unit-filter]");
+    if (filterBtn) {
+      const target = filterBtn.getAttribute("data-unit-filter");
+      // 再按一次已選中的篩選鍵可取消篩選（回到全部）
+      state.unitDetailFilter = state.unitDetailFilter === target ? "all" : target;
       renderUnitDetail();
     }
   });
@@ -3198,6 +3333,26 @@ function bindEvents() {
     const btn = e.target.closest("[data-speech-rate]");
     if (btn) setPreference("speechRate", btn.getAttribute("data-speech-rate"));
   });
+  if (el.phoneticModeGroup) {
+    el.phoneticModeGroup.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-phonetic-mode]");
+      if (btn) setPreference("phoneticMode", btn.getAttribute("data-phonetic-mode"));
+    });
+  }
+  if (el.frontPhonetic) {
+    el.frontPhonetic.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const card = state.deck[state.currentIndex];
+      if (card) speakText(resolveWordPronunciation(card.word, card.pos));
+    });
+  }
+  if (el.ankiFrontPhonetic) {
+    el.ankiFrontPhonetic.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const card = state.anki.queue[0];
+      if (card) speakText(resolveWordPronunciation(card.word, card.pos));
+    });
+  }
   el.autoPlayModeGroup.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-autoplay-mode]");
     if (btn) setPreference("autoPlayMode", btn.getAttribute("data-autoplay-mode"));
@@ -3212,10 +3367,9 @@ function bindEvents() {
   el.btnAutoPlay.addEventListener("click", toggleAutoPlay);
   el.btnDictGiveUp.addEventListener("click", handleDictationGiveUp);
 
-  // 首頁「選擇課程單元」與底部雙分頁導覽列
-  el.btnGoUnits.addEventListener("click", () => showView("units"));
-  el.tabHome.addEventListener("click", () => showView("home"));
-  el.tabUnits.addEventListener("click", () => showView("units"));
+  // 頂部三格快捷導覽（總覽／課程單元／待修正）
+  el.tabHome?.addEventListener("click", () => showView("home"));
+  el.tabUnits?.addEventListener("click", () => showView("units"));
 
   // 攔截 Android／三星側邊返回手勢，避免直接跳出 PWA
   window.addEventListener("popstate", handleSystemBack);
@@ -3269,6 +3423,14 @@ function bindEvents() {
     const btn = e.target.closest("[data-quiz-type]");
     if (!btn) return;
     state.quiz.quizType = btn.getAttribute("data-quiz-type");
+    syncQuizSetupUI();
+  });
+  el.quizCountGroup?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-quiz-count]");
+    if (!btn) return;
+    const count = parseInt(btn.getAttribute("data-quiz-count"), 10);
+    state.quiz.maxCount = [10, 15, 20].includes(count) ? count : 20;
+    setPreference("quizCount", state.quiz.maxCount);
     syncQuizSetupUI();
   });
   el.btnStartQuiz.addEventListener("click", startUnitQuiz);
@@ -3489,8 +3651,8 @@ async function init() {
     // 確保靜態索引與 IndexedDB customCards 在首次載入時即完成合併
     syncIndexWithCustomCards();
     renderHome();
-    document.body.classList.add("has-bottom-tabs");
     if (el.appVersionText) el.appVersionText.textContent = APP_VERSION_LABEL;
+    updateLastBackupInfo();
     requestPersistentStorage();
     registerServiceWorker();
   } catch (err) {

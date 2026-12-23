@@ -5,7 +5,7 @@
  * 確保在 HTTPS 或 localhost 環境下，即使完全沒有網路也能開啟並使用。
  */
 
-const CACHE_NAME = "toeic-vocab-pass-v35";
+const CACHE_NAME = "toeic-vocab-pass-v2.1.0";
 
 const CORE_ASSETS = [
   "./",

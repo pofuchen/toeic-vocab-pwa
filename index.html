@@ -34,6 +34,24 @@
       </div>
     </header>
 
+    <!-- 頂部三格快捷導覽（總覽／課程單元／待修正，於此三頁顯示，不干擾閃卡與測驗） -->
+    <nav id="topQuickNav" class="top-quick-nav" aria-label="主導覽">
+      <button id="tabHome" class="quick-nav-card active" type="button" data-tab="home">
+        <span class="quick-nav-icon" aria-hidden="true">🏠</span>
+        <span class="quick-nav-label">總覽</span>
+      </button>
+      <button id="tabUnits" class="quick-nav-card" type="button" data-tab="units">
+        <span class="quick-nav-icon" aria-hidden="true">📚</span>
+        <span class="quick-nav-label">課程單元</span>
+        <span id="homeUnitsBadge" class="quick-nav-badge">64</span>
+      </button>
+      <button id="btnOpenFixQueue" class="quick-nav-card" type="button" data-tab="fix">
+        <span class="quick-nav-icon" aria-hidden="true">🛠️</span>
+        <span class="quick-nav-label">待修正</span>
+        <span id="fixQueueBadge" class="quick-nav-badge badge-warn">0</span>
+      </button>
+    </nav>
+
     <!-- ========== 首頁視圖 ========== -->
     <main id="viewHome" class="view">
       <!-- 1. 頂部全域搜尋框 -->
@@ -109,21 +127,6 @@
 
       <!-- 3.1 近 7 天刷字數 -->
       <section id="weekChart" class="week-chart" aria-label="近 7 天刷字數"></section>
-
-      <!-- 4. 快捷入口：選擇課程單元 & 待修正區 -->
-      <section class="home-quick-grid">
-        <button id="btnGoUnits" class="units-entry-btn" type="button">
-          <div class="units-entry-left">
-            <strong>📚 選擇課程單元</strong>
-            <span id="homeUnitsSummary" class="muted-text">共 40 個單元・5,861 字</span>
-          </div>
-          <span class="units-entry-arrow" aria-hidden="true">›</span>
-        </button>
-        <button id="btnOpenFixQueue" class="tool-btn tool-btn-fix" type="button">
-          <span>🛠️ 待修正區</span>
-          <span id="fixQueueBadge" class="badge">0</span>
-        </button>
-      </section>
     </main>
 
     <!-- ========== 獨立課程單元清單視圖 ========== -->
@@ -162,11 +165,9 @@
 
       <!-- 排序與篩選膠囊列 -->
       <div id="unitDetailToolbar" class="day-filter-bar" role="group" aria-label="單字排序與篩選">
-        <button type="button" class="day-filter-chip active" data-unit-sort="order">原順序</button>
-        <button type="button" class="day-filter-chip" data-unit-sort="az">A → Z</button>
-        <button type="button" class="day-filter-chip" data-unit-sort="za">Z → A</button>
-        <button type="button" class="day-filter-chip" data-unit-sort="unmastered">未熟記</button>
-        <button type="button" class="day-filter-chip" data-unit-sort="starred">只看星號</button>
+        <button id="btnToggleUnitOrder" type="button" class="day-filter-chip" title="切換字母排序方向">Z → A</button>
+        <button type="button" class="day-filter-chip" data-unit-filter="unmastered">未熟記</button>
+        <button type="button" class="day-filter-chip" data-unit-filter="starred">只看星號</button>
         <button id="btnToggleListMeaning" type="button" class="day-filter-chip">👁️ 隱藏中文</button>
       </div>
 
@@ -229,6 +230,7 @@
             </div>
             <div class="front-main">
               <div id="frontWord" class="word-display">resume</div>
+              <button id="frontPhonetic" class="phonetic-line hidden" type="button" title="點擊朗讀單字"></button>
               <div id="frontPos" class="pos-badge">n.</div>
             </div>
             <div class="front-footer">
@@ -319,6 +321,7 @@
             <div class="card-day-tag" id="ankiFrontTag">Anki 星號複習</div>
             <div class="front-main">
               <div id="ankiFrontWord" class="word-display">word</div>
+              <button id="ankiFrontPhonetic" class="phonetic-line hidden" type="button" title="點擊朗讀單字"></button>
               <div id="ankiFrontPos" class="pos-badge">n.</div>
               <div id="ankiScheduleInfo" class="anki-meta-line">間隔 0 天・EF 2.50</div>
             </div>
@@ -428,6 +431,15 @@
             </div>
           </div>
 
+          <div class="config-group">
+            <label class="config-label">4. 測驗題數</label>
+            <div class="config-chips" id="quizCountGroup">
+              <button type="button" class="config-chip" data-quiz-count="10">10 題</button>
+              <button type="button" class="config-chip" data-quiz-count="15">15 題</button>
+              <button type="button" class="config-chip active" data-quiz-count="20">20 題</button>
+            </div>
+          </div>
+
           <div id="quizEligibilityNotice" class="quiz-notice">
             正在計算符合條件的單字數…
           </div>
@@ -447,7 +459,7 @@
         <div class="quiz-question-card">
           <div class="quiz-q-badges">
             <span id="quizTypeBadge" class="pill pill-starred">克漏字</span>
-            <span id="quizFallbackBadge" class="pill pill-fix hidden">無例句，自動改中→英</span>
+            <span id="quizFallbackBadge" class="pill pill-fix hidden">此題自動改為中→英</span>
           </div>
           <div id="quizPromptMain" class="quiz-prompt-main"></div>
           <div id="quizPromptSub" class="quiz-prompt-sub"></div>
@@ -622,28 +634,6 @@
 
           <div class="setting-item">
             <div>
-              <strong>課程單元清單格式</strong>
-              <p class="setting-desc">切換首頁單元清單顯示密度</p>
-            </div>
-            <div class="segmented">
-              <button id="optListDetailed" type="button" class="seg-btn">詳細卡片</button>
-              <button id="optListCompact" type="button" class="seg-btn">精簡緊湊</button>
-            </div>
-          </div>
-
-          <div class="setting-item">
-            <div>
-              <strong>字體大小／卡片密度</strong>
-              <p class="setting-desc">通勤大字模式強化閃卡與按鈕閱讀性</p>
-            </div>
-            <div class="segmented">
-              <button id="optDensityStandard" type="button" class="seg-btn">標準</button>
-              <button id="optDensityCommute" type="button" class="seg-btn">通勤大字</button>
-            </div>
-          </div>
-
-          <div class="setting-item">
-            <div>
               <strong>每日目標字數（Streak 門檻）</strong>
               <p class="setting-desc">達標即完成當日打卡並延續連續天數</p>
             </div>
@@ -657,23 +647,25 @@
 
           <div class="setting-item">
             <div>
-              <strong>單手操作配置</strong>
-              <p class="setting-desc">一鍵互換底部「已熟記」與「不熟」位置</p>
-            </div>
-            <div class="segmented">
-              <button id="optHandRight" type="button" class="seg-btn">右手配置</button>
-              <button id="optHandLeft" type="button" class="seg-btn">左手配置</button>
-            </div>
-          </div>
-
-          <div class="setting-item">
-            <div>
               <strong>發音口音</strong>
               <p class="setting-desc">預設不自動發音，點擊按鈕朗讀</p>
             </div>
             <div class="segmented">
               <button id="optAccentUS" type="button" class="seg-btn">🇺🇸 美式</button>
               <button id="optAccentGB" type="button" class="seg-btn">🇬🇧 英式</button>
+            </div>
+          </div>
+
+          <div class="setting-item">
+            <div>
+              <strong>字卡音標顯示</strong>
+              <p class="setting-desc">於字卡正面顯示單字音標（片語不顯示，點音標可發音）</p>
+            </div>
+            <div class="segmented" id="phoneticModeGroup">
+              <button type="button" class="seg-btn" data-phonetic-mode="kk">KK</button>
+              <button type="button" class="seg-btn" data-phonetic-mode="ipa">IPA</button>
+              <button type="button" class="seg-btn" data-phonetic-mode="both">KK+IPA</button>
+              <button type="button" class="seg-btn" data-phonetic-mode="off">關閉</button>
             </div>
           </div>
 
@@ -728,13 +720,14 @@
           <div class="setting-item setting-item-stack">
             <div>
               <strong>資料備份與還原</strong>
-              <p class="setting-desc">手機可一鍵分享至 LINE / Drive，電腦自動下載 JSON 檔</p>
+              <p class="setting-desc">備份檔會存至裝置的「下載（Download）」資料夾，匯入時可直接選取</p>
             </div>
             <div class="backup-btn-row">
               <button id="btnShareBackup" type="button" class="util-btn backup-primary-btn">💾 備份進度</button>
               <button id="btnImportBackup" type="button" class="util-btn">📂 匯入還原</button>
               <input id="importFileInput" type="file" accept="application/json,.json" class="hidden" />
             </div>
+            <p id="lastBackupInfo" class="setting-desc" style="margin-top:6px;"></p>
           </div>
 
           <div class="setting-item">
@@ -753,23 +746,11 @@
             本機持久儲存保護：<span id="persistStatusText">檢查中…</span>
           </div>
           <div class="setting-note">
-            APP 版本：<span id="appVersionText">v30</span>・快取：<span id="swStatusText">檢查中…</span>
+            APP 版本：<span id="appVersionText">v2.1.0</span>・快取：<span id="swStatusText">檢查中…</span>
           </div>
         </div>
       </div>
     </div>
-
-    <!-- 底部雙分頁導覽列（僅於總覽／單元頁顯示，不干擾閃卡操作） -->
-    <nav id="bottomTabBar" class="bottom-tab-bar" aria-label="主導覽">
-      <button id="tabHome" class="bottom-tab active" type="button" data-tab="home">
-        <span class="tab-icon" aria-hidden="true">🏠</span>
-        <span>總覽</span>
-      </button>
-      <button id="tabUnits" class="bottom-tab" type="button" data-tab="units">
-        <span class="tab-icon" aria-hidden="true">📚</span>
-        <span>課程單元</span>
-      </button>
-    </nav>
 
     <!-- Undo / 提示 Toast -->
     <div id="toast" class="toast hidden" role="status" aria-live="polite">
